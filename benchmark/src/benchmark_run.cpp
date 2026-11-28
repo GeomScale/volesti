@@ -14,8 +14,6 @@
 #include "../include/menu.hpp"
 #include "../include/rounding.hpp"
 
-// polytope_generation.hpp also pulls in the simplifier, transform and
-// to_constrained / create_json_polytope
 #include "../include/polytope_generation.hpp"
 #include "known_polytope_generators.h"
 #include "order_polytope_generator.h"

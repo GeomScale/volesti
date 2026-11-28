@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+#include "preprocess/constrained_polytope/simplifier.hpp"
+
 //In this file you can find the definition of supportive functions.
 //Timer is a class to count the time for each random walk.
 //write to file is used to write the results to a file.

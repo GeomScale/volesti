@@ -14,6 +14,9 @@
 #include "order_polytope_generator.h"
 #include "custom_generators.h"
 
+#include "preprocess/constrained_polytope/bigg_parser.hpp"
+#include "preprocess/constrained_polytope/transformation.hpp"
+
 using PolytopeGeneratorFn = std::function<HPOLYTOPE(unsigned int, const BenchmarkConfig&)>;
 
 inline HPOLYTOPE create_polytope(const std::string& choice, unsigned int dim, const BenchmarkConfig& config) {
