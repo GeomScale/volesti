@@ -47,6 +47,8 @@ void apply_polytope_rounding(const std::string& method,
 
     // Rounding shifts the polytope to the origin, so the new center is the zero vector.
     center = PointType(VT::Zero(Polytope.dimension()));
+    // For ball walk to get the correct new step we need to update inner ball.
+    Polytope.ComputeInnerBall();
     if (show_console_logs) {
         std::cout << "[ROUNDING] Rounding complete. Round value: " << round_val << "\n\n";
     }

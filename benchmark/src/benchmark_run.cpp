@@ -1,6 +1,8 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <tuple>
+#include <filesystem>
 #include <boost/program_options.hpp>
 
 #include "../include/core_types.hpp"
@@ -12,6 +14,8 @@
 #include "../include/menu.hpp"
 #include "../include/rounding.hpp"
 
+// polytope_generation.hpp also pulls in the simplifier, transform and
+// to_constrained / create_json_polytope
 #include "../include/polytope_generation.hpp"
 #include "known_polytope_generators.h"
 #include "order_polytope_generator.h"
@@ -22,6 +26,11 @@ using namespace std;
 
 namespace po = boost::program_options;
 
+// Polytopes whose dimension comes from a file, not from -d / "dimensions"
+static bool is_file_polytope(const string& choice) {
+    return choice == "Custom" || choice == "Json";
+}
+
 int run_benchmark(int argc, char** argv) {
 
     unsigned int cli_dim = 0;
@@ -31,6 +40,7 @@ int run_benchmark(int argc, char** argv) {
     unsigned int dimension;
     string walk_choice;
     string polytope_cli_choice;
+    string json_cli_path;
 
     // We first pre-parse only the config file flag so we can load the JSON defaults first
     for (int i = 1; i < argc; ++i) {
@@ -51,7 +61,8 @@ int run_benchmark(int argc, char** argv) {
         ("help,h", "Produce help message")
         ("config,c", po::value<string>(&config_file)->default_value(config_file), "Path to JSON config")
         ("dim,d", po::value<unsigned int>(&cli_dim), "Dimension of the polytope")
-        ("polytope,p", po::value<string>(&polytope_cli_choice)->default_value(config.polytope_choice), "Choose polytope: Cube, Simplex, Birkhoff, Cross, OrderPolytope, Custom")
+        ("polytope,p", po::value<string>(&polytope_cli_choice)->default_value(config.polytope_choice), "Choose polytope: Cube, Simplex, Birkhoff, Cross, OrderPolytope, Custom, Json")
+        ("json,j", po::value<string>(&json_cli_path), "Path to a JSON model. Selects the Json polytope and overrides json_model from the config")
         ("walk,w", po::value<string>(&walk_choice)->default_value("All"), 
             "Specific walk to run, or 'All'. Valid options:\n"
             "  - BallWalk\n"
@@ -81,9 +92,21 @@ int run_benchmark(int argc, char** argv) {
         return 1;
     }
 
+    // Apply the -p choice first, so the checks below see the polytope that will really run
+    config.polytope_choice = polytope_cli_choice;
+
+    // -j <file> selects the Json polytope and overrides json_model; it wins over -p
+    if (vm.count("json")) {
+        if (!vm["polytope"].defaulted() && polytope_cli_choice != "Json") {
+            cerr << "Warning: -j overrides -p " << polytope_cli_choice << ".\n";
+        }
+        config.polytope_choice = "Json";
+        config.json_model = json_cli_path;
+    }
+
     if (vm.count("dim")) {
-        if (config.polytope_choice == "Custom") {
-            cerr << "Warning: -d is ignored for Custom polytopes.\n";
+        if (is_file_polytope(config.polytope_choice)) {
+            cerr << "Warning: -d is ignored for Custom and Json polytopes.\n";
         } else {
             config.dimensions = { cli_dim };
         }
@@ -106,8 +129,6 @@ int run_benchmark(int argc, char** argv) {
         config.show_menu = false;
     }
 
-    config.polytope_choice = polytope_cli_choice;
-
     // MENU LOGIC
     if (config.show_menu) {
         bool continue_to_benchmark = run_interactive_menu(config, walk_choice);
@@ -117,7 +138,7 @@ int run_benchmark(int argc, char** argv) {
     }
 
     std::vector<unsigned int> dimensions_to_run;
-    if (config.polytope_choice == "Custom") {
+    if (is_file_polytope(config.polytope_choice)) {
         dimensions_to_run = { 0 };
     } else {
         dimensions_to_run = config.dimensions;
@@ -127,8 +148,23 @@ int run_benchmark(int argc, char** argv) {
 
         config.dimension = current_dim;
         HPOLYTOPE Polytope_simple;
+        Eigen::Matrix<NT, Eigen::Dynamic, Eigen::Dynamic> json_N;
+        VT json_shift;
+        bool json_loaded = false;
         try {
-            Polytope_simple = create_polytope(config.polytope_choice, config.dimension, config);
+            if (config.polytope_choice == "Json") {
+                // JSON models always go through the simplifier
+                config.simplify = true;
+                config.angle = 0.0;
+                config.rounding = true;
+                JsonModel model = create_json_polytope(config);
+                Polytope_simple = model.polytope;
+                json_N          = model.N;
+                json_shift      = model.shift;
+                json_loaded     = true;
+            } else {
+                Polytope_simple = create_polytope(config.polytope_choice, config.dimension, config);
+            }
         } 
         catch (const std::exception& e) {
             std::cerr << e.what() << "\n";
@@ -137,7 +173,7 @@ int run_benchmark(int argc, char** argv) {
         }
 
         config.dimension = Polytope_simple.dimension();
-        dimension = config.dimension; 
+        dimension = config.dimension;
 
         double angle = config.angle; 
 
@@ -147,18 +183,67 @@ int run_benchmark(int argc, char** argv) {
             cout << "Dimension: " << dimension << "\n";
             cout << "Polytope: " << config.polytope_choice << "\n";
             cout << "Rotation angle is: " << angle << "\n";
-            cout << "Dynamic batch size is on: " << config.use_dynamic_batch << "\n";
-            cout << "Rounding is on: " << config.rounding << "\n";
+            cout << "Dynamic batch size is on: " << (config.use_dynamic_batch ? "true" : "false") << "\n";
+            cout << "Simplification is on: " << (config.simplify ? "true" : "false") << "\n";
+            cout << "Rounding is on: " << (config.rounding ? "true" : "false") << "\n";
             cout << "Auto-walk is on: " << (config.auto_walk ? "true" : "false") << "\n";
             cout << "\n" << string(40, '=') << "\n";
             cout << "*** Running for dimension " << dimension << " ***\n";
         }
-        // We need this copy to pass the original polytope to the metrics if roundeing was on.
+        // We need this copy to pass the original polytope to the metrics if rounding was on.
         constexpr double kPi = 3.14159265358979323846;
         double angle_rad = config.angle * kPi / 180.0;
         HPOLYTOPE Polytope_rotated = rotate_all_dims(Polytope_simple, angle_rad);
         HPOLYTOPE Polytope = Polytope_rotated;
-        
+
+        // SIMPLIFICATION (Clarkson)
+        // Json models are skipped: they were already simplified in create_json_polytope in polytope_generation.
+        Eigen::Matrix<NT, Eigen::Dynamic, Eigen::Dynamic> simp_N;
+        VT simp_shift;
+        bool simplified = false;
+        unsigned int sampling_dim = dimension;   // dimension the walks actually sample in
+
+        if (config.simplify && config.polytope_choice != "Json") {
+            try {
+                ConstrainedPolytope<Point> CP = to_constrained(Polytope);
+                SimplifierConfig simp_config;
+                cout << "[Simplification] Running Simplification...\n";
+                auto res = simplify(CP, simp_config);
+
+                if (res.status != SimplifierStatus::OK) {
+                    cerr << "Simplifier failed (" << status_to_string(res.status)
+                         << "), continuing without simplification.\n";
+                } else {
+                    auto tr = transform(res.polytope);
+                    HPOLYTOPE Polytope_simplified = std::get<0>(tr);
+
+                    if (Polytope_simplified.dimension() == 0) {
+                        cerr << "Simplified polytope has dimension 0, continuing without simplification.\n";
+                    } else {
+                        if (config.show_console_logs) {
+                            cout << "[Simplification] Done. Facets: " << Polytope.num_of_hyperplanes()
+                                 << " -> " << Polytope_simplified.num_of_hyperplanes()
+                                 << ", Dimension: " << Polytope.dimension()
+                                 << " -> " << Polytope_simplified.dimension()
+                                 << ", Time: " << res.times.total() << " s\n";
+                        }
+                        Polytope   = Polytope_simplified;
+                        simp_shift = std::get<1>(tr);
+                        simp_N     = std::get<2>(tr);
+                        simplified = true;
+
+                        sampling_dim = Polytope.dimension();
+                        // Walks read the dimension from the config, so keep it consistent
+                        config.dimension = sampling_dim;
+                    }
+                }
+            } catch (const std::exception& e) {
+                cerr << "Simplification error: " << e.what()
+                     << ", continuing without simplification.\n";
+            }
+        }
+        // --------------------------------------
+
         auto inner = Polytope.ComputeInnerBall();
         Point center = inner.first;
 
@@ -166,7 +251,6 @@ int run_benchmark(int argc, char** argv) {
         MT T;
         VT shift;
         NT round_val = 1.0;
-
         // ****ROUNDING***** 
         if (config.rounding) {
             apply_polytope_rounding<MT, VT, NT>(
@@ -180,7 +264,6 @@ int run_benchmark(int argc, char** argv) {
             );
         }
         // --------------------------
-
         // Setup RNG 
         RNGType rng(Polytope.dimension());
         unsigned int seed = static_cast<unsigned int>(config.base_seed);
@@ -209,8 +292,17 @@ int run_benchmark(int argc, char** argv) {
                     if (config.rounding) {
                         for (auto& pt : result.samples) {
                     
-                            // Apply the reverse transformation: T * vector + shift
+                            // Apply the reverse transformation (for rounding): T * vector + shift
                             pt = T * pt.getCoefficients() + shift; 
+                        }
+                    }
+                    // ----------------------------------
+
+                    // Reverse simplification: y = N * x + shift
+                    if (simplified) {
+                        for (auto& pt : result.samples) {
+                            VT y = simp_N * pt.getCoefficients() + simp_shift;
+                            pt = Point(y);
                         }
                     }
                     // ----------------------------------
@@ -227,13 +319,29 @@ int run_benchmark(int argc, char** argv) {
                                 << " points to " << filename << "...\n";
                         }
                                 
-                        write_to_file(filename, result.samples);
+                        // Json models: the file gets the samples in the model's original
+                        // variables (y = N x + shift). The metrics below stay in the reduced space.
+                        const auto* out_samples = &result.samples;
+                        decltype(result.samples) samples_orig;
+                        if (json_loaded) {
+                            if (config.angle == 0.0) {
+                                for (auto& pt : result.samples) {
+                                    VT y = json_N * pt.getCoefficients() + json_shift;
+                                    samples_orig.push_back(Point(y));
+                                }
+                                out_samples = &samples_orig;
+                            } else {
+                                cerr << "Warning: rotation is on, so the samples are written in the "
+                                        "reduced (rotated) space, not the model's original variables.\n";
+                            }
+                        }
+                        write_to_file(filename, *out_samples);
                         if (config.show_console_logs) {
                             std::cout << "[" << method_name << "] File saved successfully.\n";
                         }
                     }
 
-                    // Process results
+                    // Process results (samples are back in the space of Polytope_rotated)
                     process_and_print_results(
                         result.samples, 
                         Polytope_rotated, 
@@ -256,9 +364,10 @@ int run_benchmark(int argc, char** argv) {
         };
         // Auto-walk handles the selection if enabled
         if (config.auto_walk) {
-            string auto_selected_walk = determine_auto_walk(dimension);
+            // Uses the dimension the walks actually sample in
+            string auto_selected_walk = determine_auto_walk(sampling_dim);
             if (config.show_console_logs) {
-                cout << "\n[Auto-Walk] Dimension " << dimension << " overriding config to run: " << auto_selected_walk << "\n";
+                cout << "\n[Auto-Walk] Dimension " << sampling_dim << " overriding config to run: " << auto_selected_walk << "\n";
             }
             run_method(auto_selected_walk);
         }

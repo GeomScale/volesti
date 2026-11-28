@@ -23,12 +23,18 @@ You can rotate the input polytope by this number over all pairs of dimensions. A
 ## Polytope Choice
 
 Choose the polytope that will be sampled from.
-Available polytope choices are: Cube, Simplex, Birkhoff, Cross, OrderPolytope, Custom
+Available polytope choices are: Cube, Simplex, Birkhoff, Cross, OrderPolytope, Custom, Json
 
 ## Custom A file and Custom b file
 
 These are the names of the A and b files of your custom polytope defining the polytope Ax<=b. Csv files are expected, with no labels.
-Place them inside build folder next to the executable.  
+Place them inside build folder next to the executable.
+
+## Json model
+
+If you selected Json as your polytope choice, the code will load and use the model you specify here.
+The expected inputs are biological models like those found at BIGG repository.
+If a json model is chosen, simplify and rounding are forced to be on, since these models require this preprocess for the sampling algorithms to work.
 
 ## Dynamic batch size
 
@@ -38,6 +44,10 @@ If you have this choice to false, the code will generate exactly "samples" amoun
 ## Write to file
 
 Set this to true in order to create txt files holding all the generated samples. Useful for later use of the samples.
+
+## Simplify
+
+If set to true, the input polytope will first go through the simplification algorithm in order to remove reduntant facets and more.
 
 ## Rounding
 
@@ -74,3 +84,4 @@ For each walk, you can change these parameters:
 - samples: How many samples the code will take if dynamic batch size is also false. If dynamic batch size is on, target ESS will be used instead to determine when the execution stops.
 - walk_len: It is a thinning parameter. The code will save the sample only after walk_len samples are sampled.
 walk_len = walk_base + dim * walk_multiplier"
+

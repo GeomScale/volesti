@@ -44,3 +44,27 @@ MT vector_to_eigen(const std::vector<Point>& someSamples) {
 }
 
 std::string determine_auto_walk(unsigned int dim);
+
+// Converts the benchmark's H-polytope {x : A x <= b} into a ConstrainedPolytope
+// with no equalities and no column bounds (every constraint is a general inequality).
+inline ConstrainedPolytope<Point> to_constrained(HPOLYTOPE const& HP)
+{
+    using CP = ConstrainedPolytope<Point>;
+    using CNT = typename CP::NT;
+    using CVT = typename CP::VT;
+    using CMT = typename CP::MT;
+ 
+    unsigned const d = HP.dimension();
+ 
+    CMT A_in = HP.get_mat().sparseView();
+    CVT b_in = HP.get_vec();
+ 
+    CMT A_eq(0, d);
+    CVT b_eq(0);
+ 
+    CNT const INF = std::numeric_limits<CNT>::infinity();
+    CVT lb = CVT::Constant(d, -INF);
+    CVT ub = CVT::Constant(d,  INF);
+ 
+    return CP(d, A_eq, b_eq, A_in, b_in, lb, ub);
+}

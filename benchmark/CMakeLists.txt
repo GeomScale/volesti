@@ -21,6 +21,8 @@ GetEigen()
 include("${VOLESTI_ROOT}/external/cmake-files/Boost.cmake")
 GetBoost()
 find_package(Boost REQUIRED COMPONENTS program_options)
+find_package(LAPACK REQUIRED)
+find_package(BLAS REQUIRED)
 
 include("${VOLESTI_ROOT}/external/cmake-files/HiGHS.cmake")
 GetHighs()
@@ -30,6 +32,12 @@ GetQD()
 
 include("${VOLESTI_ROOT}/external/cmake-files/Spectra.cmake")
 GetSpectra()
+
+include("${VOLESTI_ROOT}/external/cmake-files/JSON.cmake")
+GetJSON()
+
+include("${VOLESTI_ROOT}/external/cmake-files/SuiteSparse.cmake")
+GetSuiteSparse()
 
 set(HIGHS highs::highs)
 
@@ -69,6 +77,14 @@ else ()
     src/walk_registry.cpp
   )
 
-  TARGET_LINK_LIBRARIES(benchmark_run ${HIGHS} QD_LIB Boost::program_options)
+  TARGET_LINK_LIBRARIES(benchmark_run
+    ${HIGHS}
+    QD_LIB
+    Boost::program_options
+    nlohmann_json::nlohmann_json
+    ${SUITESPARSE_LIBRARIES}
+    ${LAPACK_LIBRARIES}
+    ${BLAS_LIBRARIES}
+    ${MKL_LINK})
 
 endif()

@@ -30,9 +30,11 @@ BenchmarkConfig load_benchmark_config(const std::string& filepath) {
         config.polytope_choice = pt.get<std::string>("global_settings.polytope_choice", "Cube");
         config.custom_A_file   = pt.get<std::string>("global_settings.custom_A_file", "");
         config.custom_b_file   = pt.get<std::string>("global_settings.custom_b_file", "");
-        config.angle           = pt.get<unsigned int>("global_settings.rotation_angle", 0);
+        config.json_model      = pt.get<std::string>("global_settings.json_model", "");
+        config.angle             = pt.get<unsigned int>("global_settings.rotation_angle", 0);
         config.use_dynamic_batch = pt.get<bool>("global_settings.dynamic_batch_size", true);
         config.write_to_file     = pt.get<bool>("global_settings.write_to_file", false);
+        config.simplify          = pt.get<bool>("global_settings.simplify", false);
         config.rounding          = pt.get<bool>("global_settings.rounding", false);
         config.rounding_method   = pt.get<std::string>("global_settings.rounding_method", "max_ellipsoid");
         config.auto_walk         = pt.get<bool>("global_settings.auto_walk", false);

@@ -30,8 +30,10 @@ struct BenchmarkConfig {
     std::string polytope_choice = "Cube";
     std::string custom_A_file;
     std::string custom_b_file;
+    std::string json_model;
     bool use_dynamic_batch = true;
     bool write_to_file = false;
+    bool simplify = false;
     bool rounding = false;
     std::string rounding_method = "max_ellipsoid";
     bool auto_walk = false;
