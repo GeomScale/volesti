@@ -63,6 +63,10 @@ Selects the rounding method. Available choices are:
 - vaidya_barrier
 - volumetric_barrier
 
+## Evaluate
+
+If you set this to true, some evaluation metrics will run over the samples. Check evaluation.hpp for more details.
+
 ## Auto walk
 
 If set to true, the code will decide what algorithm to use based on the input polytope.

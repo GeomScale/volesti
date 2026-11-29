@@ -36,6 +36,7 @@ struct BenchmarkConfig {
     bool simplify = false;
     bool rounding = false;
     std::string rounding_method = "max_ellipsoid";
+    bool evaluate = false;
     bool auto_walk = false;
     bool show_console_logs = false;
     bool show_menu = true;

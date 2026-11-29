@@ -5,7 +5,12 @@
 PushBackWalkPolicy push_back_policy;
 
 // Timer Class. This is usefull to avoid using new time variables every time we need to count the time.
-Timer::Timer(const std::string& name) : walk_name(name), total_time(0.0) {}
+Timer::Timer(const std::string& name)
+    : walk_name(name),
+      start_time(std::chrono::steady_clock::now()),
+      total_time(0.0),
+      is_running(false)
+{}
 
 void Timer::start() { 
     start_time = std::chrono::steady_clock::now(); 
@@ -13,6 +18,7 @@ void Timer::start() {
 }
 
 double Timer::stop(const std::string& label) {
+    if (!is_running) return 0.0;
     auto end_time = std::chrono::steady_clock::now();
     double elapsed = std::chrono::duration<double>(end_time - start_time).count();
     total_time += elapsed;

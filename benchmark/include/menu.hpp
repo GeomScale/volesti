@@ -392,7 +392,13 @@ inline void setup_benchmark_options(BenchmarkConfig& config, std::string& walk_c
             config.rounding_method = "volumetric_barrier"; 
             break;
     }
-    // 10. Method Choice
+
+    // 10. Evaluate Samples
+    std::cout << "\n";
+    int evaluate_choice = get_valid_int("Evaluate the samples?\n1. Yes\n2. No\nChoice (1-2): ", 1, 2);
+    config.evaluate = (evaluate_choice == 1);
+
+    // 11. Method Choice
     std::cout << "\n";
     std::string strategy_prompt = "Select a Walk Method Strategy:\n"
                                   "1. All (Run all enabled in JSON)\n"

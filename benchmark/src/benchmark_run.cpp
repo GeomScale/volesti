@@ -13,6 +13,7 @@
 #include "../include/walk_registry.hpp"
 #include "../include/menu.hpp"
 #include "../include/rounding.hpp"
+#include "../include/evaluate.hpp"
 
 #include "../include/polytope_generation.hpp"
 #include "known_polytope_generators.h"
@@ -149,13 +150,17 @@ int run_benchmark(int argc, char** argv) {
         Eigen::Matrix<NT, Eigen::Dynamic, Eigen::Dynamic> json_N;
         VT json_shift;
         bool json_loaded = false;
+
+        Timer simplification_timer("Simplification");
+        Timer rounding_timer("Rounding");
+
         try {
             if (config.polytope_choice == "Json") {
                 // JSON models always go through the simplifier
                 config.simplify = true;
                 config.angle = 0.0;
                 config.rounding = true;
-                JsonModel model = create_json_polytope(config);
+                JsonModel model = create_json_polytope(config,simplification_timer);
                 Polytope_simple = model.polytope;
                 json_N          = model.N;
                 json_shift      = model.shift;
@@ -203,16 +208,19 @@ int run_benchmark(int argc, char** argv) {
 
         if (config.simplify && config.polytope_choice != "Json") {
             try {
+                simplification_timer.start();
                 ConstrainedPolytope<Point> CP = to_constrained(Polytope);
                 SimplifierConfig simp_config;
                 cout << "[Simplification] Running Simplification...\n";
                 auto res = simplify(CP, simp_config);
 
                 if (res.status != SimplifierStatus::OK) {
+                    simplification_timer.stop("");
                     cerr << "Simplifier failed (" << status_to_string(res.status)
                          << "), continuing without simplification.\n";
                 } else {
                     auto tr = transform(res.polytope);
+                    simplification_timer.stop("");
                     HPOLYTOPE Polytope_simplified = std::get<0>(tr);
 
                     if (Polytope_simplified.dimension() == 0) {
@@ -223,7 +231,7 @@ int run_benchmark(int argc, char** argv) {
                                  << " -> " << Polytope_simplified.num_of_hyperplanes()
                                  << ", Dimension: " << Polytope.dimension()
                                  << " -> " << Polytope_simplified.dimension()
-                                 << ", Time: " << res.times.total() << " s\n";
+                                 << ", Time: " << simplification_timer.get_total_time() << " s\n";
                         }
                         Polytope   = Polytope_simplified;
                         simp_shift = std::get<1>(tr);
@@ -251,6 +259,7 @@ int run_benchmark(int argc, char** argv) {
         NT round_val = 1.0;
         // ****ROUNDING***** 
         if (config.rounding) {
+            rounding_timer.start();
             apply_polytope_rounding<MT, VT, NT>(
                 config.rounding_method, 
                 Polytope, 
@@ -260,6 +269,7 @@ int run_benchmark(int argc, char** argv) {
                 round_val,
                 config.show_console_logs
             );
+            rounding_timer.stop("");
         }
         // --------------------------
         // Setup RNG 
@@ -285,6 +295,17 @@ int run_benchmark(int argc, char** argv) {
                 );
 
                 if (!result.samples.empty()) {
+
+                    // The following metrics are evaluated in the rounded space
+                    EvaluationMetrics eval_metrics;
+                    if (config.evaluate) {
+                        eval_metrics = evaluate_samples(
+                            result.samples,
+                            config.rounding ? Eigen::MatrixXd(T.cast<double>()) : Eigen::MatrixXd(),
+                            result.final_ess,
+                            result.generation_time
+                        );
+                    }
 
                     // Reverse rounding
                     if (config.rounding) {
@@ -351,11 +372,30 @@ int run_benchmark(int argc, char** argv) {
                         config.polytope_choice,
                         config.show_console_logs        
                     );
-                } else {
+
+                    // Total time = simplification + rounding + sampling (ESS not included)
+                    double const simplification_time = simplification_timer.get_total_time();
+                    double const rounding_time = rounding_timer.get_total_time();
+                    double const total_time = simplification_time + rounding_time + result.generation_time;
+
+                    if (config.show_console_logs) {
+                        cout << "[" << method_name << "] Total Time: " << total_time << " seconds"
+                        << " (simplification " << simplification_time
+                        << " + rounding " << rounding_time
+                        << " + sampling " << result.generation_time << ")\n";
+                    }
+                    if (config.evaluate) {
+                        write_evaluation_csv("results/evaluation.csv", config, method_name,
+                                             dimension, sampling_dim, simplified || json_loaded,
+                                             eval_metrics, simplification_time, rounding_time, total_time);
+                    }
+                } 
+                else {
                     cout << "!!! " << method_name << " failed to generate points.\n";
                 }
                 
-            } else {
+            } 
+            else {
                 cout << "!!! Unknown walk type skipped: " << method_name << "\n";
                 return;
             }

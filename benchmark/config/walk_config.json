@@ -14,6 +14,7 @@
         "simplify": false,
         "rounding": false,
         "rounding_method": "log_barrier",
+        "evaluate": true,
         "auto_walk": false,
         "show_console_logs": true,
         "show_menu": false

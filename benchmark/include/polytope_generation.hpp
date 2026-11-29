@@ -78,7 +78,7 @@ struct JsonModel {
     Eigen::Matrix<NT, Eigen::Dynamic, Eigen::Dynamic> N;
 };
  
-inline JsonModel create_json_polytope(const BenchmarkConfig& cfg)
+inline JsonModel create_json_polytope(const BenchmarkConfig& cfg, Timer& timer)
 {
     if (cfg.json_model.empty()) {
         throw std::runtime_error("\n[CRITICAL ERROR] Json polytope chosen but \"json_model\" is empty in the config!\n");
@@ -93,9 +93,11 @@ inline JsonModel create_json_polytope(const BenchmarkConfig& cfg)
  
     SimplifierConfig simp_config;
     std::cout << "RUNNING SIMPLIFICATION...\n";
+    timer.start();   // simplify + transform
     auto res = simplify(P, simp_config);
  
     if (res.status != SimplifierStatus::OK) {
+        timer.stop("");
         throw std::runtime_error(
             "\n[CRITICAL ERROR] Simplifier failed on " + cfg.json_model +
             " (" + status_to_string(res.status) + ").\n");
@@ -103,6 +105,7 @@ inline JsonModel create_json_polytope(const BenchmarkConfig& cfg)
  
     // No structured bindings, to keep things simple for later lambda captures
     auto tr = transform(res.polytope);
+    timer.stop("");
     HPOLYTOPE HP = std::get<0>(tr);
  
     if (HP.dimension() == 0) {
