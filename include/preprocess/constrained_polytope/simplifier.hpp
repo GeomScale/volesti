@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <string>
 #include "convex_bodies/constrained_polytope.hpp"
+#include "preprocess/constrained_polytope/highs_polytope.hpp"
 #include "preprocess/constrained_polytope/reduce_polytope.hpp"
 #include "preprocess/constrained_polytope/interior_point.hpp"
 #include "preprocess/constrained_polytope/clarkson.hpp"
@@ -47,6 +48,10 @@ struct SimplifierConfig {
     // no interior point is found after a pass, dimension fixing
     // is attempted again.
     unsigned max_reduction_passes = 2;
+
+    // Optional callback to configure HiGHS in every stage that solves LPs, see
+    // SimplifierLPOptions. If not set, the default settings are used.
+    SimplifierLPOptions lp_options;
 };
 
 // The outcome of a simplification run.
@@ -223,7 +228,7 @@ SimplifierResult<Point> simplify(ConstrainedPolytope<Point> const& P,
         // Stage 2: reduce to the affine hull
         if (config.fix_dimensions && res.reduce.passes < config.max_reduction_passes) {
             std::clock_t c0 = std::clock();
-            auto rres = reduce_polytope(Ps, config.reduce);
+            auto rres = reduce_polytope(Ps, config.reduce, config.lp_options);
             res.times.reduce += elapsed(c0);
 
             res.reduce.passes += 1;
@@ -253,7 +258,7 @@ SimplifierResult<Point> simplify(ConstrainedPolytope<Point> const& P,
 
         // Stage 4: Interior point
         std::clock_t c0 = std::clock();
-        res.interior_point = find_interior_point(Ps, config.interior_tol);
+        res.interior_point = find_interior_point(Ps, config.interior_tol, config.lp_options);
         res.times.interior_point += elapsed(c0);
         res.solved_lps += 1;
 
@@ -266,7 +271,8 @@ SimplifierResult<Point> simplify(ConstrainedPolytope<Point> const& P,
 
     // Stage 5: Clarkson redundancy removal
     std::clock_t c0 = std::clock();
-    auto cres = redundancy_removal_clarkson(Ps, res.interior_point.point, config.clarkson);
+    auto cres = redundancy_removal_clarkson(Ps, res.interior_point.point, config.clarkson,
+                                            config.lp_options);
     res.times.clarkson = elapsed(c0);
 
     res.clarkson.solved_lps += cres.solved_lps;

@@ -125,13 +125,16 @@ test_redundancy(Highs& highs,
     
     highs.changeObjectiveSense(ObjSense::kMaximize);
 
+    // The HiGHS clock adds up over runs, the reset makes a time limit apply to each run
+    highs.zeroAllClocks();
     highs.run();
     ++solved_lps;
 
     auto const s = highs.getModelStatus();
     if (s != HighsModelStatus::kOptimal && s != HighsModelStatus::kUnbounded
-        && s != HighsModelStatus::kInfeasible) {
+        && s != HighsModelStatus::kInfeasible && s != HighsModelStatus::kTimeLimit) {
         highs.clearSolver();
+        highs.zeroAllClocks();
         highs.run();
         ++solved_lps;
         ++retried_lps;
@@ -224,11 +227,13 @@ void build_clarkson_lp(ConstrainedPolytope<Point> const& P, Highs& highs)
 // @param z a point strictly inside P, the rays are shot from it. It must have
 //          P.getDimension() entries, simplify only calls Clarkson with such a point
 // @param config the algorithm configuration
+// @param opts optional callback to configure highs, see SimplifierLPOptions
 // @return the result
 template <typename Point>
 ClarksonResult<Point> redundancy_removal_clarkson(ConstrainedPolytope<Point> const& P,
                                                   typename ConstrainedPolytope<Point>::VT const& z,
-                                                  ClarksonConfig const& config = ClarksonConfig{})
+                                                  ClarksonConfig const& config = ClarksonConfig{},
+                                                  SimplifierLPOptions const& opts = nullptr)
 {
     using NT = typename ConstrainedPolytope<Point>::NT;
     using VT = typename ConstrainedPolytope<Point>::VT;
@@ -281,8 +286,8 @@ ClarksonResult<Point> redundancy_removal_clarkson(ConstrainedPolytope<Point> con
     ClarksonResult<Point> res;
 
     Highs highs;
-    configure_highs(highs);
     highs.setOptionValue("presolve", "off");
+    configure_highs(highs, opts);
     build_clarkson_lp(P, highs);
 
     // Enforces row i by adding it permanetly to the HiGHS model

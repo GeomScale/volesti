@@ -15,6 +15,7 @@
 #include <vector>
 #include "Highs.h"
 #include "convex_bodies/constrained_polytope.hpp"
+#include "preprocess/constrained_polytope/highs_polytope.hpp"
 
 // The result of an interior point computation.
 // @tparam VT the vector type.
@@ -44,11 +45,13 @@ struct InteriorPoint {
 // @tparam Point the point type
 // @param P the polytope
 // @param tol the minimum slack for the point to count
+// @param opts optional callback to configure highs, see SimplifierLPOptions
 // @return the result, meaningful only if true is returned
 template <typename Point>
 InteriorPoint<typename ConstrainedPolytope<Point>::VT>
 find_interior_point(ConstrainedPolytope<Point> const& P,
-                    double tol = 1e-9)
+                    double tol = 1e-9,
+                    SimplifierLPOptions const& opts = nullptr)
 {
     using NT = typename ConstrainedPolytope<Point>::NT;
     using VT = typename ConstrainedPolytope<Point>::VT;
@@ -67,8 +70,12 @@ find_interior_point(ConstrainedPolytope<Point> const& P,
     InteriorPoint<VT> ip;
 
     Highs highs;
-    highs.setOptionValue("output_flag", false);
-    highs.setOptionValue("presolve", "on");
+    if (opts) {
+        opts(highs);
+    } else {
+        highs.setOptionValue("output_flag", false);
+        highs.setOptionValue("presolve", "on");
+    }
 
     // The original variables.
     for (unsigned j = 0; j < d; ++j)

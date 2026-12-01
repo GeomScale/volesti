@@ -60,15 +60,17 @@ struct ReduceResult {
 // A candidate with positive slack can be strict, its slack is fixed at 0 and it leaves
 // the objective. The remaining ones are exactly the implicit equalities.
 //
-// The result is invalid only if the polytope is infeasible. If an LP fails even after
-// a retry, the input polytope is returned unchanged, which is still correct.
+// The result is invalid only if the polytope is infeasible. If an LP times out or
+// fails even after a retry, the input polytope is returned unchanged, which is still correct.
 // @tparam Point the point type
 // @param P the input polytope
 // @param config the config file
+// @param opts optional callback to configure highs, see SimplifierLPOptions
 // @return the result
 template <typename Point>
 ReduceResult<Point> reduce_polytope(ConstrainedPolytope<Point> const& P,
-                                    ReduceConfig const& config = ReduceConfig{})
+                                    ReduceConfig const& config = ReduceConfig{},
+                                    SimplifierLPOptions const& opts = nullptr)
 {
     using NT = typename ConstrainedPolytope<Point>::NT;
     using VT = typename ConstrainedPolytope<Point>::VT;
@@ -110,7 +112,7 @@ ReduceResult<Point> reduce_polytope(ConstrainedPolytope<Point> const& P,
     }
 
     Highs highs;
-    configure_highs(highs);
+    configure_highs(highs, opts);
 
     // Normals vars
     for (unsigned j = 0; j < d; ++j)
@@ -164,6 +166,8 @@ ReduceResult<Point> reduce_polytope(ConstrainedPolytope<Point> const& P,
     std::vector<bool> active(m, true);
     unsigned n_active = m;
     while (n_active > 0) {
+        // The HiGHS clock adds up over runs, the reset makes a time limit apply to each run
+        highs.zeroAllClocks();
         highs.run();
         ++res.solved_lps;
 
@@ -174,9 +178,11 @@ ReduceResult<Point> reduce_polytope(ConstrainedPolytope<Point> const& P,
         };
 
         auto s = highs.getModelStatus();
-        if (s != HighsModelStatus::kOptimal && !infeasible(s)) {
+        if (s != HighsModelStatus::kOptimal && !infeasible(s)
+            && s != HighsModelStatus::kTimeLimit) {
             ++res.retried_lps;
             highs.clearSolver();
+            highs.zeroAllClocks();
             highs.run();
             ++res.solved_lps;
             s = highs.getModelStatus();
