@@ -176,6 +176,22 @@ void call_test_geweke(){
 
     std::cout<<"geweke = "<<score<<std::endl;
     CHECK(score == true);
+
+    Eigen::Matrix<NT, 2, 4> segment;
+    segment << 1, -1, 0,  0,
+               0,  0, 1, -1;
+    MT shift_samples = MT::Zero(2, 16);
+    shift_samples.leftCols(4) = segment;
+
+    shift_samples.rightCols(4) = segment;
+    CHECK(perform_geweke<VT>(shift_samples, NT(0.25), NT(0.25), NT(0.05)) == true);
+
+    shift_samples.block(0, 12, 1, 4).array() += NT(2.25);
+    CHECK(perform_geweke<VT>(shift_samples, NT(0.25), NT(0.25), NT(0.05)) == false);
+
+    shift_samples.rightCols(4) = segment;
+    shift_samples.block(0, 12, 1, 4).array() += NT(4.0);
+    CHECK(perform_geweke<VT>(shift_samples, NT(0.25), NT(0.25), NT(0.05)) == false);
 }
 
 template <typename NT>
