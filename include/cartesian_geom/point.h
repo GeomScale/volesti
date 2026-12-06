@@ -205,8 +205,7 @@ public:
     }
 
     FT squared_length() const {
-        FT lsq = length();
-        return lsq * lsq;
+        return coeffs.squaredNorm();
     }
 
     FT length() const {
