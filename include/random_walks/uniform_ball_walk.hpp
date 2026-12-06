@@ -10,6 +10,9 @@
 #ifndef RANDOM_WALKS_UNIFORM_BALL_WALK_HPP
 #define RANDOM_WALKS_UNIFORM_BALL_WALK_HPP
 
+#include <cmath>
+#include <stdexcept>
+
 #include "misc/interrupt.hpp"
 #include "sampling/sphere.hpp"
 
@@ -59,15 +62,28 @@ struct BallWalk
         Walk(GenericPolytope& P, Point const& /*p*/,
              RandomNumberGenerator& /*rng*/, parameters const& params)
         {
-            _delta = params.set_delta ? params.m_L
-                                      : compute_delta(P);
+            if (params.set_delta)
+            {
+                if (!(params.m_L > 0))
+                    throw std::invalid_argument("BallWalk step size delta must be positive");
+                _delta = NT(params.m_L);
+            }
+            else
+            {
+                _delta = compute_delta(P);
+            }
         }
 
         template <typename GenericPolytope>
         static inline NT compute_delta(GenericPolytope& P)
         {
-            //return ((P.InnerBall()).second * NT(4)) / NT(P.dimension());
-            return (NT(4) * (P.InnerBall()).second) / std::sqrt(NT(P.dimension()));
+            unsigned int dim = P.dimension();
+            if (dim == 0)
+                throw std::invalid_argument("BallWalk requires polytope dimension > 0");
+            NT radius = (P.InnerBall()).second;
+            if (!(radius > NT(0)))
+                throw std::invalid_argument("BallWalk requires a strictly positive inner ball radius");
+            return (NT(4) * radius) / std::sqrt(NT(dim));
         }
 
         template<typename BallPolytope>
@@ -89,11 +105,13 @@ struct BallWalk
 
         inline void update_delta(NT delta)
         {
+            if (!(delta > NT(0)))
+                throw std::invalid_argument("BallWalk step size delta must be positive");
             _delta = delta;
         }
 
     private:
-        double _delta;
+        NT _delta;
     };
 };
 
