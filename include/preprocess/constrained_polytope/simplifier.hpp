@@ -60,7 +60,8 @@ enum class SimplifierStatus {
     PRESOLVE_FAILED,
     REMOVE_DEPENDENT_ROWS_FAILED,
     INFEASIBLE,
-    NO_INTERIOR_POINT
+    NO_INTERIOR_POINT,
+    TIME_LIMIT
 };
 
 // Returns the name of a simplifier status.
@@ -71,6 +72,7 @@ inline std::string status_to_string(SimplifierStatus s) {
         case SimplifierStatus::REMOVE_DEPENDENT_ROWS_FAILED: return "REMOVE_DEPENDENT_ROWS_FAILED";
         case SimplifierStatus::INFEASIBLE: return "INFEASIBLE";
         case SimplifierStatus::NO_INTERIOR_POINT: return "NO_INTERIOR_POINT";
+        case SimplifierStatus::TIME_LIMIT: return "TIME_LIMIT";
     }
     return "UNKNOWN";
 }
@@ -139,6 +141,9 @@ struct ClarksonStats {
     // The number of rows kept without a redundancy test after repeated LP failures.
     // If > 0 the polytope is still correct but may keep redundant rows.
     unsigned untested_rows = 0;
+
+    // The number of LPs that hit the time limit, each keeps its row untested.
+    unsigned timed_out_lps = 0;
 };
 
 // Result of the simplification pipeline.
@@ -184,6 +189,10 @@ struct SimplifierResult {
 //
 // If Clarkson keeps rows untested after repeated LP failures, the status stays OK
 // and res.clarkson.untested_rows counts them. The polytope is still correct.
+//
+// A time limit can be set through config.lp_options. If an LP of reduce or of the
+// interior point hits it, the status is TIME_LIMIT. If an LP of Clarkson hits it, its
+// row is kept untested, the status stays OK and res.clarkson.timed_out_lps counts it.
 //
 // The polytope is assumed to be bounded. An unbounded polytope is still simplified
 // correctly, but volume and sampling need a bounded body, so the caller must ensure
@@ -238,6 +247,7 @@ SimplifierResult<Point> simplify(ConstrainedPolytope<Point> const& P,
             res.reduce.solved_lps += rres.solved_lps;
             res.solved_lps += rres.solved_lps;
 
+            if (rres.timed_out) return fail(SimplifierStatus::TIME_LIMIT);
             if (!rres.valid) return fail(SimplifierStatus::INFEASIBLE);
             Ps = rres.polytope;
         }
@@ -263,6 +273,7 @@ SimplifierResult<Point> simplify(ConstrainedPolytope<Point> const& P,
         res.solved_lps += 1;
 
         if (res.interior_point.valid) break; // interior point found
+        if (res.interior_point.timed_out) return fail(SimplifierStatus::TIME_LIMIT);
 
         // Terminates if no reduction pass is left to try
         if (!config.fix_dimensions || res.reduce.passes >= config.max_reduction_passes)
@@ -278,6 +289,7 @@ SimplifierResult<Point> simplify(ConstrainedPolytope<Point> const& P,
     res.clarkson.solved_lps += cres.solved_lps;
     res.clarkson.retried_lps += cres.retried_lps;
     res.clarkson.untested_rows += cres.untested_rows;
+    res.clarkson.timed_out_lps += cres.timed_out_lps;
     res.solved_lps += cres.solved_lps;
     res.polytope = cres.polytope;
     return res;

@@ -55,6 +55,9 @@ struct ClarksonResult {
     // The number of rows kept without a redundancy test after repeated LP failures.
     // If > 0 the polytope is still correct but may keep redundant rows.
     unsigned untested_rows = 0;
+
+    // The number of LPs that hit the time limit, each keeps its row untested.
+    unsigned timed_out_lps = 0;
 };
 
 // Tests whether row k of A_in is redundant given the current essential set already
@@ -73,6 +76,7 @@ struct ClarksonResult {
 // @param solved_lps counter incremented for every HiGHS run
 // @param retried_lps counter incremented for every failed HiGHS run
 // @param solved set to true if the LP solved to optimality
+// @param timed_out set to true if the LP hit the time limit
 // @return whether the row is redundant and the LP optimum x*
 template <typename Point>
 std::pair<typename ConstrainedPolytope<Point>::VT, bool>
@@ -87,7 +91,8 @@ test_redundancy(Highs& highs,
                 ClarksonConfig const& config,
                 unsigned& solved_lps,
                 unsigned& retried_lps,
-                bool& solved)
+                bool& solved,
+                bool& timed_out)
 {
     using NT = typename ConstrainedPolytope<Point>::NT;
     using VT = typename ConstrainedPolytope<Point>::VT;
@@ -141,6 +146,7 @@ test_redundancy(Highs& highs,
     }
 
     solved = (highs.getModelStatus() == HighsModelStatus::kOptimal);
+    timed_out = (highs.getModelStatus() == HighsModelStatus::kTimeLimit);
 
     VT x_star(d);
     bool redundant = false;
@@ -344,14 +350,16 @@ ClarksonResult<Point> redundancy_removal_clarkson(ConstrainedPolytope<Point> con
         std::uniform_int_distribution<std::size_t> pick(0, J.size()-1);
         unsigned k = J[pick(rng)];
 
-        bool solved = false;
+        bool solved = false, timed_out = false;
         auto [x_star, redundant] = test_redundancy<Point>(
             highs, A, b, k, m_eq, m_in, bounds, d, config, res.solved_lps, res.retried_lps,
-            solved);
+            solved, timed_out);
 
         if (!solved) {
-            // After repeated failures the row is kept untested.
-            if (++fail_count[k] > config.failed_iter_count) {
+            // After a timeout or repeated failures the row is kept untested. A timed out
+            // row is not tried again, it would only time out again.
+            if (timed_out) ++res.timed_out_lps;
+            if (timed_out || ++fail_count[k] > config.failed_iter_count) {
                 ++res.untested_rows;
                 I.push_back(k);
                 enforce(k);

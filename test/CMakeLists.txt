@@ -483,6 +483,7 @@ add_test(NAME simplification_zero_reduction_passes COMMAND simplification_test -
 add_test(NAME simplification_nan_bound_rejected COMMAND simplification_test -tc=nan_bound_rejected)
 add_test(NAME simplification_implicit_equality_rows COMMAND simplification_test -tc=implicit_equality_rows)
 add_test(NAME simplification_infeasible_pinned_variable COMMAND simplification_test -tc=infeasible_pinned_variable)
+add_test(NAME simplification_time_limit COMMAND simplification_test -tc=time_limit)
 
 set(ADDITIONAL_FLAGS "-march=native -DSIMD_LEN=0 -DTIME_KEEPING")
 

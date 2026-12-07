@@ -29,6 +29,9 @@ struct InteriorPoint {
 
     // True if it's a valid point
     bool valid = false;
+
+    // True if the LP hit the time limit
+    bool timed_out = false;
 };
 
 // Finds a point in the strict interior of the polytope by maximizing a uniform slack y.
@@ -137,8 +140,10 @@ find_interior_point(ConstrainedPolytope<Point> const& P,
     highs.changeColCost((HighsInt)d, -1.0);
     highs.run();
 
-    if (highs.getModelStatus() != HighsModelStatus::kOptimal)
+    if (highs.getModelStatus() != HighsModelStatus::kOptimal) {
+        ip.timed_out = (highs.getModelStatus() == HighsModelStatus::kTimeLimit);
         return ip;
+    }
 
     ip.slack = -highs.getObjectiveValue();
 

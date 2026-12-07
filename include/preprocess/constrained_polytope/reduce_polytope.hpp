@@ -42,6 +42,9 @@ struct ReduceResult {
     // The number of LPs solved.
     unsigned solved_lps = 0;
 
+    // True if an LP hit the time limit, the polytope is then the input.
+    bool timed_out = false;
+
     // Tracks if the reduction algorithm ran.
     bool valid = false;
 };
@@ -61,7 +64,8 @@ struct ReduceResult {
 // the objective. The remaining ones are exactly the implicit equalities.
 //
 // The result is invalid only if the polytope is infeasible. If an LP times out or
-// fails even after a retry, the input polytope is returned unchanged, which is still correct.
+// fails even after a retry, the input polytope is returned unchanged, which is still correct,
+// and on a timeout timed_out is set.
 // @tparam Point the point type
 // @param P the input polytope
 // @param config the config file
@@ -195,6 +199,7 @@ ReduceResult<Point> reduce_polytope(ConstrainedPolytope<Point> const& P,
             res.polytope = P;
             res.implicit_rows = 0;
             res.fixed_vars = 0;
+            res.timed_out = (s == HighsModelStatus::kTimeLimit);
             res.valid = true;
             return res;
         }

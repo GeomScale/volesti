@@ -389,3 +389,29 @@ TEST_CASE("infeasible_pinned_variable") {
     auto res = simplify(make_poly(2, {{1, 0}}, {2}, {}, {}, {0, 0}, {1, 1}));
     CHECK(res.status == SimplifierStatus::INFEASIBLE);
 }
+
+TEST_CASE("time_limit") {
+    // A zero time limit makes every HiGHS run stop at its first time check
+    auto zero = [](Highs& highs) { highs.setOptionValue("time_limit", 0.0); };
+
+    for (unsigned d : DIMS) {
+        CAPTURE(d);
+        Polytope P = make_redundant_cube(d);
+
+        // A timeout in reduce
+        SimplifierConfig config;
+        config.lp_options = zero;
+        CHECK(simplify(P, config).status == SimplifierStatus::TIME_LIMIT);
+
+        // A timeout in the interior point
+        config.fix_dimensions = false;
+        CHECK(simplify(P, config).status == SimplifierStatus::TIME_LIMIT);
+
+        // A timeout in Clarkson keeps the row untested
+        auto ip = find_interior_point(P);
+        REQUIRE(ip.valid);
+        auto cres = redundancy_removal_clarkson(P, ip.point, ClarksonConfig{}, zero);
+        CHECK(cres.timed_out_lps > 0);
+        CHECK(cres.untested_rows == cres.timed_out_lps);
+    }
+}
