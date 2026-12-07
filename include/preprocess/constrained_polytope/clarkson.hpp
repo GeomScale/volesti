@@ -286,8 +286,9 @@ ClarksonResult<Point> redundancy_removal_clarkson(ConstrainedPolytope<Point> con
     ClarksonResult<Point> res;
 
     Highs highs;
-    highs.setOptionValue("presolve", "off");
     configure_highs(highs, opts);
+    // The LPs are warm started from the previous basis, so presolve stays off
+    highs.setOptionValue("presolve", "off");
     build_clarkson_lp(P, highs);
 
     // Enforces row i by adding it permanetly to the HiGHS model

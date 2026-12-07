@@ -18,9 +18,9 @@
 #include "Highs.h"
 #include "convex_bodies/constrained_polytope.hpp"
 
-// Callback used for the user to apply his own HiGHS settings. When one is given
-// it replaces the defaults, so the user is responsible for every option he cares
-// about. A time limit applies to each HiGHS run, not to the whole stage.
+// Callback used for the user to change the HiGHS settings. It runs after the
+// defaults are set, so it only overrides the options it sets. A time limit applies
+// to each HiGHS run, not to the whole stage. Clarkson always runs with presolve off.
 //
 // Note: simplex is recommended, Clarkson and reduce rely on warm starts and
 // accurate solutions.
@@ -30,17 +30,15 @@ using SimplifierLPOptions = std::function<void(Highs&)>;
 // @param highs the HiGHS instance to configure
 // @param opts optional callback to configure highs, see SimplifierLPOptions
 inline void configure_highs(Highs& highs, SimplifierLPOptions const& opts = nullptr) {
-    if (opts) {
-        opts(highs);
-        return;
-    }
-
     highs.setOptionValue("output_flag", false);
     highs.setOptionValue("log_to_console", false);
     highs.setOptionValue("solver", "simplex");
     highs.setOptionValue("simplex_strategy", 4);
     highs.setOptionValue("primal_feasibility_tolerance", 1e-7);
     highs.setOptionValue("dual_feasibility_tolerance", 1e-7);
+
+    // The user options override the defaults
+    if (opts) opts(highs);
 }
 
 // Loads the polytope A_eq x = b_eq, A_in x <= b_in, lb <= x <= ub into a HiGHS instance.

@@ -70,12 +70,9 @@ find_interior_point(ConstrainedPolytope<Point> const& P,
     InteriorPoint<VT> ip;
 
     Highs highs;
-    if (opts) {
-        opts(highs);
-    } else {
-        highs.setOptionValue("output_flag", false);
-        highs.setOptionValue("presolve", "on");
-    }
+    highs.setOptionValue("output_flag", false);
+    highs.setOptionValue("presolve", "on");
+    if (opts) opts(highs);
 
     // The original variables.
     for (unsigned j = 0; j < d; ++j)

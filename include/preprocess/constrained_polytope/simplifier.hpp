@@ -49,8 +49,8 @@ struct SimplifierConfig {
     // is attempted again.
     unsigned max_reduction_passes = 2;
 
-    // Optional callback to configure HiGHS in every stage that solves LPs, see
-    // SimplifierLPOptions. If not set, the default settings are used.
+    // Optional callback to change the HiGHS settings in every stage that solves LPs,
+    // after the defaults are set. See SimplifierLPOptions.
     SimplifierLPOptions lp_options;
 };
 
