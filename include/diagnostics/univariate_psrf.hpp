@@ -22,6 +22,8 @@
 #ifndef DIAGNOSTICS_MARGINAL_PSRF_HPP
 #define DIAGNOSTICS_MARGINAL_PSRF_HPP
 
+#include <cmath>
+
 template <typename NT, typename VT, typename MT>
 VT univariate_psrf(MT const& samples)
 {
