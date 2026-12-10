@@ -11,6 +11,9 @@
 #ifndef ODE_SOLVERS_BASIS_HPP
 #define ODE_SOLVERS_BASIS_HPP
 
+#include <cmath>
+#include <vector>
+
 enum BasisType {
   DERIVATIVE = 0,
   FUNCTION = 1,
