@@ -11,6 +11,10 @@
 #ifndef ODE_SOLVERS_EULER_HPP
 #define ODE_SOLVERS_EULER_HPP
 
+#include <iostream>
+#include <utility>
+#include <vector>
+
 template <
 		typename Point,
 		typename NT,
