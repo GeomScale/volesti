@@ -179,6 +179,28 @@ void call_test_geweke(){
 }
 
 template <typename NT>
+void call_test_geweke_decision(){
+    typedef Eigen::Matrix<NT,Eigen::Dynamic,Eigen::Dynamic> MT;
+    typedef Eigen::Matrix<NT,Eigen::Dynamic,1> VT;
+
+    // First and last four columns: pooled covariance is (2/3) I and the
+    // statistic follows F(2, 5), with upper 5% critical value ~5.786
+    MT segment(2, 4);
+    segment << 1, -1, 0,  0,
+               0,  0, 1, -1;
+    MT samples = MT::Zero(2, 16);
+    samples.leftCols(4) = segment;
+
+    // shift 0 gives F = 0, shift 2.25 gives F = 6.328, shift 4 gives F = 20
+    std::vector<std::pair<NT, bool>> cases = {{0.0, true}, {2.25, false}, {4.0, false}};
+    for (auto const& [shift, expected] : cases) {
+        samples.rightCols(4) = segment;
+        samples.block(0, 12, 1, 4).array() += shift;
+        CHECK(perform_geweke<VT>(samples, NT(0.25), NT(0.25), NT(0.05)) == expected);
+    }
+}
+
+template <typename NT>
 void call_test_raftery(){
     typedef Cartesian<NT>    Kernel;
     typedef typename Kernel::Point    Point;
@@ -223,6 +245,7 @@ TEST_CASE("ess") {
 
 TEST_CASE("geweke") {
     call_test_geweke<double>();
+    call_test_geweke_decision<double>();
 }
 
 TEST_CASE("raftery") {
