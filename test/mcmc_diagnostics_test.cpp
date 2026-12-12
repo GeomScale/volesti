@@ -8,6 +8,7 @@
 
 // Edited by HZ on 11.06.2020 - mute doctest.h
 #include "doctest.h"
+#include <cmath>
 #include <fstream>
 #include <iostream>
 
@@ -207,6 +208,23 @@ void call_test_raftery(){
 
 TEST_CASE("psrf") {
     call_test_psrf<double>();
+
+    // W = diag(2/3, 8/3) and every entry of B is 1/8. The only nonzero
+    // eigenvalue of W^{-1}B is its trace, 15/64, in either coordinate order.
+    Eigen::MatrixXd samples(2, 8);
+    samples << -1, 1,  0, 0, -0.5, 1.5,  0.5, 0.5,
+                0, 0, -2, 2,  0.5, 0.5, -1.5, 2.5;
+    const auto expected = doctest::Approx(3.0 / 4.0 + 1.5 * 15.0 / 64.0).epsilon(1e-12);
+    CHECK(multivariate_psrf<double, Eigen::VectorXd>(samples) == expected);
+    samples.row(0).swap(samples.row(1));
+    CHECK(multivariate_psrf<double, Eigen::VectorXd>(samples) == expected);
+
+    // An invertible change of coordinates also preserves PSRF for non-diagonal W.
+    samples.row(1) += samples.row(0);
+    CHECK(multivariate_psrf<double, Eigen::VectorXd>(samples) == expected);
+
+    samples.setZero();
+    CHECK(std::isnan(multivariate_psrf<double, Eigen::VectorXd>(samples)));
 }
 
 TEST_CASE("univariate_psrf") {
