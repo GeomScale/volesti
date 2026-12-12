@@ -23,7 +23,7 @@ You can rotate the input polytope by this number over all pairs of dimensions. A
 ## Polytope Choice
 
 Choose the polytope that will be sampled from.
-Available polytope choices are: Cube, Simplex, Birkhoff, Cross, OrderPolytope, Custom, Json
+Available polytope choices are: Cube, Simplex, Birkhoff, Cross, OrderPolytope, Custom, Json, LP_model.
 
 ## Custom A file and Custom b file
 

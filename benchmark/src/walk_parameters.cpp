@@ -31,6 +31,7 @@ BenchmarkConfig load_benchmark_config(const std::string& filepath) {
         config.custom_A_file   = pt.get<std::string>("global_settings.custom_A_file", "");
         config.custom_b_file   = pt.get<std::string>("global_settings.custom_b_file", "");
         config.json_model      = pt.get<std::string>("global_settings.json_model", "");
+        config.lp_model        = pt.get<std::string>("global_settings.lp_model", "");
         config.angle             = pt.get<unsigned int>("global_settings.rotation_angle", 0);
         config.use_dynamic_batch = pt.get<bool>("global_settings.dynamic_batch_size", true);
         config.write_to_file     = pt.get<bool>("global_settings.write_to_file", false);

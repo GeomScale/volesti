@@ -16,6 +16,7 @@
 
 #include "preprocess/constrained_polytope/bigg_parser.hpp"
 #include "preprocess/constrained_polytope/transformation.hpp"
+#include "preprocess/constrained_polytope/lp_parser.hpp" 
 
 using PolytopeGeneratorFn = std::function<HPOLYTOPE(unsigned int, const BenchmarkConfig&)>;
 
@@ -78,19 +79,26 @@ struct JsonModel {
     Eigen::Matrix<NT, Eigen::Dynamic, Eigen::Dynamic> N;
 };
  
-inline JsonModel create_json_polytope(const BenchmarkConfig& cfg, Timer& timer)
+inline JsonModel create_constrained_polytope(const BenchmarkConfig& cfg, Timer& timer)
 {
-    if (cfg.json_model.empty()) {
-        throw std::runtime_error("\n[CRITICAL ERROR] Json polytope chosen but \"json_model\" is empty in the config!\n");
-    }
-    if (!std::filesystem::exists(cfg.json_model)) {
+    const bool is_lp = (cfg.polytope_choice == "LP_model");
+    const std::string& path = is_lp ? cfg.lp_model : cfg.json_model;
+    const std::string  field = is_lp ? "lp_model" : "json_model";
+
+    if (path.empty()) {
         throw std::runtime_error(
-            "\n[CRITICAL ERROR] Cannot find JSON model: " + cfg.json_model +
+            "\n[CRITICAL ERROR] \"" + field + "\" is empty in the config!\n");
+    }
+    if (!std::filesystem::exists(path)) {
+        throw std::runtime_error(
+            "\n[CRITICAL ERROR] Cannot find model: " + path +
             "\n-> Hint: Use a path relative to the directory you run the executable from, or an absolute path.\n");
     }
- 
-    ConstrainedPolytope<Point> P = parse_from_json<Point>(cfg.json_model);
- 
+
+    ConstrainedPolytope<Point> P = is_lp
+        ? parse_from_lp_model<Point>(path)
+        : parse_from_json<Point>(path);
+
     SimplifierConfig simp_config;
     std::cout << "RUNNING SIMPLIFICATION...\n";
     timer.start();   // simplify + transform
@@ -99,7 +107,7 @@ inline JsonModel create_json_polytope(const BenchmarkConfig& cfg, Timer& timer)
     if (res.status != SimplifierStatus::OK) {
         timer.stop("");
         throw std::runtime_error(
-            "\n[CRITICAL ERROR] Simplifier failed on " + cfg.json_model +
+            "\n[CRITICAL ERROR] Simplifier failed on " + path +
             " (" + status_to_string(res.status) + ").\n");
     }
  
@@ -115,7 +123,7 @@ inline JsonModel create_json_polytope(const BenchmarkConfig& cfg, Timer& timer)
     if (cfg.show_console_logs) {
         std::cout << "--------------------------------------------------\n";
         std::cout << "SIMPLIFICATION AND TRANSFORMATION\n" 
-                  << "  Model:           " << cfg.json_model << "\n"
+                  << "  Model:           " << path << "\n"
                   << "  Variables:       " << P.getDimension() << "\n"
                   << "  Equalities:      " << P.getNumEqualities() << " -> " << res.polytope.getNumEqualities() << "\n"
                   << "  Finite bounds:   " << P.getNumFiniteBounds() << " -> " << res.polytope.getNumFiniteBounds() << "\n"

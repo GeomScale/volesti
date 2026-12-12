@@ -7,6 +7,16 @@
 // In this file you can find functions for configuration structures and helper
 // functions used to control benchmark experiments for random walks.
 
+// Polytopes loaded from a model file and simplified inside create_constrained_polytope
+inline bool is_model_polytope(const std::string& choice) {
+    return choice == "Json" || choice == "LP_model";
+}
+
+// Polytopes whose dimension comes from a file, not from -d / "dimensions"
+inline bool is_file_polytope(const std::string& choice) {
+    return choice == "Custom" || is_model_polytope(choice);
+}
+
 // A struct to hold the specific settings for a single random walk
 struct WalkSettings {
     bool enabled = true;
@@ -31,6 +41,7 @@ struct BenchmarkConfig {
     std::string custom_A_file;
     std::string custom_b_file;
     std::string json_model;
+    std::string lp_model;
     bool use_dynamic_batch = true;
     bool write_to_file = false;
     bool simplify = false;
@@ -43,8 +54,6 @@ struct BenchmarkConfig {
 
     std::map<std::string, WalkSettings> walk_settings;
 };
-
-
 
 // Function declaration to load the JSON file
 BenchmarkConfig load_benchmark_config(const std::string& filepath);

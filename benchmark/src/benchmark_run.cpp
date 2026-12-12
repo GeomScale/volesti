@@ -14,8 +14,8 @@
 #include "../include/menu.hpp"
 #include "../include/rounding.hpp"
 #include "../include/evaluate.hpp"
-
 #include "../include/polytope_generation.hpp"
+
 #include "known_polytope_generators.h"
 #include "order_polytope_generator.h"
 
@@ -24,11 +24,6 @@
 using namespace std;
 
 namespace po = boost::program_options;
-
-// Polytopes whose dimension comes from a file, not from -d / "dimensions"
-static bool is_file_polytope(const string& choice) {
-    return choice == "Custom" || choice == "Json";
-}
 
 int run_benchmark(int argc, char** argv) {
 
@@ -40,6 +35,7 @@ int run_benchmark(int argc, char** argv) {
     string walk_choice;
     string polytope_cli_choice;
     string json_cli_path;
+    string lp_cli_path;
 
     // We first pre-parse only the config file flag so we can load the JSON defaults first
     for (int i = 1; i < argc; ++i) {
@@ -60,9 +56,11 @@ int run_benchmark(int argc, char** argv) {
         ("help,h", "Produce help message")
         ("config,c", po::value<string>(&config_file)->default_value(config_file), "Path to JSON config")
         ("dim,d", po::value<unsigned int>(&cli_dim), "Dimension of the polytope")
-        ("polytope,p", po::value<string>(&polytope_cli_choice)->default_value(config.polytope_choice), "Choose polytope: Cube, Simplex, Birkhoff, Cross, OrderPolytope, Custom, Json")
+        ("polytope,p", po::value<string>(&polytope_cli_choice)->default_value(config.polytope_choice),
+            "Choose polytope: Cube, Simplex, Birkhoff, Cross, OrderPolytope, Custom, Json, LP_model")
         ("json,j", po::value<string>(&json_cli_path), "Path to a JSON model. Selects the Json polytope and overrides json_model from the config")
-        ("walk,w", po::value<string>(&walk_choice)->default_value("All"), 
+        ("lp,l", po::value<string>(&lp_cli_path), "Path to an LP model (.mps, .mps.gz, .lp). Selects the LP_model polytope and overrides lp_model from the config")
+        ("walk,w", po::value<string>(&walk_choice)->default_value("AcceleratedBilliardWalk"), 
             "Specific walk to run, or 'All'. Valid options:\n"
             "  - BallWalk\n"
             "  - BilliardWalk\n"
@@ -94,6 +92,10 @@ int run_benchmark(int argc, char** argv) {
     // Apply the -p choice first, so the checks below see the polytope that will really run
     config.polytope_choice = polytope_cli_choice;
 
+    if (vm.count("json") && vm.count("lp")) {
+        cerr << "Error: -j and -l cannot be used together.\n";
+        return 1;
+    }
     // -j <file> selects the Json polytope and overrides json_model; it wins over -p
     if (vm.count("json")) {
         if (!vm["polytope"].defaulted() && polytope_cli_choice != "Json") {
@@ -103,9 +105,17 @@ int run_benchmark(int argc, char** argv) {
         config.json_model = json_cli_path;
     }
 
+    if (vm.count("lp")) {
+        if (!vm["polytope"].defaulted() && polytope_cli_choice != "LP_model") {
+            cerr << "Warning: -l overrides -p " << polytope_cli_choice << ".\n";
+        }
+        config.polytope_choice = "LP_model";
+        config.lp_model = lp_cli_path;
+    }
+
     if (vm.count("dim")) {
         if (is_file_polytope(config.polytope_choice)) {
-            cerr << "Warning: -d is ignored for Custom and Json polytopes.\n";
+            cerr << "Warning: -d is ignored for Custom, Json and LP_model polytopes.\n";
         } else {
             config.dimensions = { cli_dim };
         }
@@ -147,24 +157,24 @@ int run_benchmark(int argc, char** argv) {
 
         config.dimension = current_dim;
         HPOLYTOPE Polytope_simple;
-        Eigen::Matrix<NT, Eigen::Dynamic, Eigen::Dynamic> json_N;
-        VT json_shift;
-        bool json_loaded = false;
+        Eigen::Matrix<NT, Eigen::Dynamic, Eigen::Dynamic> model_N;
+        VT model_shift;
+        bool model_loaded = false;
 
         Timer simplification_timer("Simplification");
         Timer rounding_timer("Rounding");
 
         try {
-            if (config.polytope_choice == "Json") {
-                // JSON models always go through the simplifier
+            if (is_model_polytope(config.polytope_choice)) {
+                // Model files always go through the simplifier
                 config.simplify = true;
                 config.angle = 0.0;
                 config.rounding = true;
-                JsonModel model = create_json_polytope(config,simplification_timer);
+                JsonModel model = create_constrained_polytope(config, simplification_timer);
                 Polytope_simple = model.polytope;
-                json_N          = model.N;
-                json_shift      = model.shift;
-                json_loaded     = true;
+                model_N          = model.N;
+                model_shift      = model.shift;
+                model_loaded     = true;
             } else {
                 Polytope_simple = create_polytope(config.polytope_choice, config.dimension, config);
             }
@@ -189,6 +199,7 @@ int run_benchmark(int argc, char** argv) {
             cout << "Dynamic batch size is on: " << (config.use_dynamic_batch ? "true" : "false") << "\n";
             cout << "Simplification is on: " << (config.simplify ? "true" : "false") << "\n";
             cout << "Rounding is on: " << (config.rounding ? "true" : "false") << "\n";
+            cout << "Evaluation is on: " << (config.evaluate ? "true" : "false") << "\n";
             cout << "Auto-walk is on: " << (config.auto_walk ? "true" : "false") << "\n";
             cout << "\n" << string(40, '=') << "\n";
             cout << "*** Running for dimension " << dimension << " ***\n";
@@ -200,13 +211,13 @@ int run_benchmark(int argc, char** argv) {
         HPOLYTOPE Polytope = Polytope_rotated;
 
         // SIMPLIFICATION (Clarkson)
-        // Json models are skipped: they were already simplified in create_json_polytope in polytope_generation.
+        // Json and LP_model polytopes are skipped: they were already simplified in create_constrained_polytope
         Eigen::Matrix<NT, Eigen::Dynamic, Eigen::Dynamic> simp_N;
         VT simp_shift;
         bool simplified = false;
         unsigned int sampling_dim = dimension;   // dimension the walks actually sample in
 
-        if (config.simplify && config.polytope_choice != "Json") {
+        if (config.simplify && !is_model_polytope(config.polytope_choice)) {
             try {
                 simplification_timer.start();
                 ConstrainedPolytope<Point> CP = to_constrained(Polytope);
@@ -250,7 +261,12 @@ int run_benchmark(int argc, char** argv) {
         }
         // --------------------------------------
 
+        // LEts check InnerBall time
+        Timer InnerBall_timer("InnerBall");
+        InnerBall_timer.start();
         auto inner = Polytope.ComputeInnerBall();
+        InnerBall_timer.stop();
+        cout << "Inner Ball time: " << InnerBall_timer.get_total_time() << "\n";
         Point center = inner.first;
 
         // Variables to store transformation data
@@ -305,7 +321,7 @@ int run_benchmark(int argc, char** argv) {
                             result.final_ess,
                             result.generation_time
                         );
-                    }
+}
 
                     // Reverse rounding
                     if (config.rounding) {
@@ -342,10 +358,10 @@ int run_benchmark(int argc, char** argv) {
                         // variables (y = N x + shift). The metrics below stay in the reduced space.
                         const auto* out_samples = &result.samples;
                         decltype(result.samples) samples_orig;
-                        if (json_loaded) {
+                        if (model_loaded) {
                             if (config.angle == 0.0) {
                                 for (auto& pt : result.samples) {
-                                    VT y = json_N * pt.getCoefficients() + json_shift;
+                                    VT y = model_N * pt.getCoefficients() + model_shift;
                                     samples_orig.push_back(Point(y));
                                 }
                                 out_samples = &samples_orig;
@@ -384,9 +400,10 @@ int run_benchmark(int argc, char** argv) {
                         << " + rounding " << rounding_time
                         << " + sampling " << result.generation_time << ")\n";
                     }
+
                     if (config.evaluate) {
                         write_evaluation_csv("results/evaluation.csv", config, method_name,
-                                             dimension, sampling_dim, simplified || json_loaded,
+                                             dimension, sampling_dim, simplified || model_loaded,
                                              eval_metrics, simplification_time, rounding_time, total_time);
                     }
                 } 
@@ -394,8 +411,7 @@ int run_benchmark(int argc, char** argv) {
                     cout << "!!! " << method_name << " failed to generate points.\n";
                 }
                 
-            } 
-            else {
+            } else {
                 cout << "!!! Unknown walk type skipped: " << method_name << "\n";
                 return;
             }

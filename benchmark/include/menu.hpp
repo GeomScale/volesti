@@ -269,7 +269,8 @@ inline void setup_benchmark_options(BenchmarkConfig& config, std::string& walk_c
                               "5. OrderPolytope\n"
                               "6. Custom\n"
                               "7. Json model\n"
-                              "Choice (1-7): ";
+                              "8. LP model\n"
+                              "Choice (1-8): ";
     
     int p_choice = get_valid_int(poly_prompt, 1, 7);
     switch (p_choice) {
@@ -289,12 +290,18 @@ inline void setup_benchmark_options(BenchmarkConfig& config, std::string& walk_c
                       << "as defined in your JSON config. Simplify and rounding are automatically on.\n"
                       << "Rotation angle defaults to 0.\n";
             break;
+        case 8:
+            config.polytope_choice = "LP_model";
+            std::cout << "\n[Note] You selected LP model. The tool will use the 'lp_model'\n"
+                    << "as defined in your JSON config. Simplify and rounding are automatically on.\n"
+                    << "Rotation angle defaults to 0.\n";
+            break;
     }
 
     // 2. Dimension (Skip if Custom Polytope)
-    if (config.polytope_choice != "Custom" && config.polytope_choice != "Json") {
+    if (!is_file_polytope(config.polytope_choice)) {
         std::cout << "\n";
-        // Directly overwrite the JSON dimensions array with the user's list
+        // Directly overwrite the models dimensions array with the user's list
         config.dimensions = get_valid_dimension_list("Enter dimensions separated by commas (e.g., 10,20,50): ");
     } else {
         config.dimensions.clear();
@@ -333,7 +340,7 @@ inline void setup_benchmark_options(BenchmarkConfig& config, std::string& walk_c
     config.base_seed = get_valid_int("Enter base seed (e.g., 42): ", 0, 2147483647);
 
     // 6. Rotation Angle
-    if(config.polytope_choice != "Json") {
+    if(!is_model_polytope(config.polytope_choice)) {
         std::cout << "\n";
         config.angle = get_valid_int("Enter rotation angle in degrees (0 to 360): ", 0, 360);
     }
@@ -347,21 +354,21 @@ inline void setup_benchmark_options(BenchmarkConfig& config, std::string& walk_c
     config.write_to_file = (write_choice == 1);
 
     //8. Simplify
-    if(config.polytope_choice != "Json") {
+    if(!is_model_polytope(config.polytope_choice)) {
         std::cout << "\n";
         int simplify_choice = get_valid_int("Simplify the polytope?\n1. Yes\n2. No\nChoice (1-2): ", 1, 2);
         config.simplify = (simplify_choice == 1);
     }
     else {
-        std::cout << "\nJson model is selected. Simplify is on by default.";
+        std::cout << "\nModel polytope selected. Simplify is on by default.";
         config.simplify = true;
     }
 
     // 9. Rounding
     std::cout << "\n";
     std::cout << "Select a rounding method:\n";
-    if(config.polytope_choice == "Json") {
-        std::cout << "Json model chosen. You must select a rounding method. Don't choose None.\n";
+    if(is_model_polytope(config.polytope_choice)) {
+        std::cout << "Model model chosen. You must select a rounding method. Don't choose None.\n";
     }
     std::cout << "1. None (Disabled)\n";
     std::cout << "2. Max Ellipsoid\n";
@@ -392,7 +399,6 @@ inline void setup_benchmark_options(BenchmarkConfig& config, std::string& walk_c
             config.rounding_method = "volumetric_barrier"; 
             break;
     }
-
     // 10. Evaluate Samples
     std::cout << "\n";
     int evaluate_choice = get_valid_int("Evaluate the samples?\n1. Yes\n2. No\nChoice (1-2): ", 1, 2);
