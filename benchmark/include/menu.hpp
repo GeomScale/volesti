@@ -399,12 +399,29 @@ inline void setup_benchmark_options(BenchmarkConfig& config, std::string& walk_c
             config.rounding_method = "volumetric_barrier"; 
             break;
     }
-    // 10. Evaluate Samples
+    // 10. Volume
+    std::cout << "\n";
+    int volume_choice = get_valid_int("Calculate the volume of the polytope?\n1. Yes\n2. No\nChoice (1-2): ", 1, 2);
+    config.find_volume = (volume_choice == 1);
+
+    if (config.find_volume) {
+        std::cout << "\n";
+        std::string volume_prompt = "Select a volume method:\n"
+                                    "1. Cooling Balls\n"
+                                    "2. Cooling Gaussians\n"
+                                    "Choice (1-2): ";
+        int v_choice = get_valid_int(volume_prompt, 1, 2);
+        switch (v_choice) {
+            case 1: config.volume_method = "cooling_balls"; break;
+            case 2: config.volume_method = "cooling_gaussians"; break;
+        }
+    }
+    // 11. Evaluate Samples
     std::cout << "\n";
     int evaluate_choice = get_valid_int("Evaluate the samples?\n1. Yes\n2. No\nChoice (1-2): ", 1, 2);
     config.evaluate = (evaluate_choice == 1);
 
-    // 11. Method Choice
+    // 12. Method Choice
     std::cout << "\n";
     std::string strategy_prompt = "Select a Walk Method Strategy:\n"
                                   "1. All (Run all enabled in JSON)\n"

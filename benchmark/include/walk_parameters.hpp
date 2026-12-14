@@ -47,6 +47,8 @@ struct BenchmarkConfig {
     bool simplify = false;
     bool rounding = false;
     std::string rounding_method = "max_ellipsoid";
+    bool find_volume   = false;
+    std::string volume_method = "cooling_balls";
     bool evaluate = false;
     bool auto_walk = false;
     bool show_console_logs = false;

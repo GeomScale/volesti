@@ -15,6 +15,8 @@
 #include "../include/rounding.hpp"
 #include "../include/evaluate.hpp"
 #include "../include/polytope_generation.hpp"
+#include "../include/volume.hpp"
+#include "../include/cli_options.hpp"
 
 #include "known_polytope_generators.h"
 #include "order_polytope_generator.h"
@@ -27,124 +29,14 @@ namespace po = boost::program_options;
 
 int run_benchmark(int argc, char** argv) {
 
-    unsigned int cli_dim = 0;
     initialize_all_walks();
 
-    string config_file = "../config/walk_config.json"; // Base default
+    CliResult cli = parse_cli(argc, argv);
+    if (cli.exit_now) return cli.exit_code;
+
+    BenchmarkConfig config = cli.config;
+    string walk_choice     = cli.walk_choice;
     unsigned int dimension;
-    string walk_choice;
-    string polytope_cli_choice;
-    string json_cli_path;
-    string lp_cli_path;
-
-    // We first pre-parse only the config file flag so we can load the JSON defaults first
-    for (int i = 1; i < argc; ++i) {
-        string arg = argv[i];
-        if ((arg == "-c" || arg == "--config") && i + 1 < argc) {
-            config_file = argv[i + 1];
-            break;
-        }
-    }
-
-    // Load the Configuration
-    cout << "Loading configuration from: " << config_file << "\n";
-    BenchmarkConfig config = load_benchmark_config(config_file);
-
-    // Setup Command Line Options (using JSON values as our defaults)
-    po::options_description desc("Benchmark Options");
-    desc.add_options()
-        ("help,h", "Produce help message")
-        ("config,c", po::value<string>(&config_file)->default_value(config_file), "Path to JSON config")
-        ("dim,d", po::value<unsigned int>(&cli_dim), "Dimension of the polytope")
-        ("polytope,p", po::value<string>(&polytope_cli_choice)->default_value(config.polytope_choice),
-            "Choose polytope: Cube, Simplex, Birkhoff, Cross, OrderPolytope, Custom, Json, LP_model")
-        ("json,j", po::value<string>(&json_cli_path), "Path to a JSON model. Selects the Json polytope and overrides json_model from the config")
-        ("lp,l", po::value<string>(&lp_cli_path), "Path to an LP model (.mps, .mps.gz, .lp). Selects the LP_model polytope and overrides lp_model from the config")
-        ("walk,w", po::value<string>(&walk_choice)->default_value("AcceleratedBilliardWalk"), 
-            "Specific walk to run, or 'All'. Valid options:\n"
-            "  - BallWalk\n"
-            "  - BilliardWalk\n"
-            "  - AcceleratedBilliardWalk\n"
-            "  - SparseBilliardWalk\n"
-            "  - CDHRWalk\n"
-            "  - RDHRWalk\n"
-            "  - DikinWalk\n"
-            "  - JohnWalk\n"
-            "  - VaidyaWalk\n"
-            "  - GaussianBallWalk\n"
-            "  - GaussianCDHRWalk\n"
-            "  - BilliardShakeAndBakeWalk\n"
-            "  - ShakeAndBakeWalk\n"
-            "  - BCDHRWalk\n"
-            "  - BRDHRWalk\n"
-            "  - CRHMCWalk");
-
-    // Error-Checking Block
-    po::variables_map vm;
-    try {
-        po::store(po::parse_command_line(argc, argv, desc), vm);
-        po::notify(vm);
-    } catch (const exception& e) {
-        cerr << "Error parsing arguments: " << e.what() << "\n";
-        return 1;
-    }
-
-    // Apply the -p choice first, so the checks below see the polytope that will really run
-    config.polytope_choice = polytope_cli_choice;
-
-    if (vm.count("json") && vm.count("lp")) {
-        cerr << "Error: -j and -l cannot be used together.\n";
-        return 1;
-    }
-    // -j <file> selects the Json polytope and overrides json_model; it wins over -p
-    if (vm.count("json")) {
-        if (!vm["polytope"].defaulted() && polytope_cli_choice != "Json") {
-            cerr << "Warning: -j overrides -p " << polytope_cli_choice << ".\n";
-        }
-        config.polytope_choice = "Json";
-        config.json_model = json_cli_path;
-    }
-
-    if (vm.count("lp")) {
-        if (!vm["polytope"].defaulted() && polytope_cli_choice != "LP_model") {
-            cerr << "Warning: -l overrides -p " << polytope_cli_choice << ".\n";
-        }
-        config.polytope_choice = "LP_model";
-        config.lp_model = lp_cli_path;
-    }
-
-    if (vm.count("dim")) {
-        if (is_file_polytope(config.polytope_choice)) {
-            cerr << "Warning: -d is ignored for Custom, Json and LP_model polytopes.\n";
-        } else {
-            config.dimensions = { cli_dim };
-        }
-    }
-
-    if (vm.count("help")) {
-        cout << desc << "\n";
-        return 0;
-    }
-    // The following few lines check if user gave any arguments (except a path) and disable the menu accordingly.
-    bool user_gave_args = false;
-    for (const auto& opt : vm) {
-        if (opt.first == "config") continue; 
-        if (!opt.second.defaulted()) {
-            user_gave_args = true;
-            break;
-        }
-    }
-    if (user_gave_args) {
-        config.show_menu = false;
-    }
-
-    // MENU LOGIC
-    if (config.show_menu) {
-        bool continue_to_benchmark = run_interactive_menu(config, walk_choice);
-        if (!continue_to_benchmark) {
-            return 0;
-        }
-    }
 
     std::vector<unsigned int> dimensions_to_run;
     if (is_file_polytope(config.polytope_choice)) {
@@ -199,6 +91,7 @@ int run_benchmark(int argc, char** argv) {
             cout << "Dynamic batch size is on: " << (config.use_dynamic_batch ? "true" : "false") << "\n";
             cout << "Simplification is on: " << (config.simplify ? "true" : "false") << "\n";
             cout << "Rounding is on: " << (config.rounding ? "true" : "false") << "\n";
+            cout << "Volume is on: " << (config.find_volume ? "true" : "false") << "\n";
             cout << "Evaluation is on: " << (config.evaluate ? "true" : "false") << "\n";
             cout << "Auto-walk is on: " << (config.auto_walk ? "true" : "false") << "\n";
             cout << "\n" << string(40, '=') << "\n";
@@ -288,6 +181,28 @@ int run_benchmark(int argc, char** argv) {
             rounding_timer.stop("");
         }
         // --------------------------
+        //VOLUME CALCULATION************
+        if (config.find_volume) {
+            try {
+                Timer volume_timer("Volume");
+                volume_timer.start();
+                VolumeResult vol = compute_volume<HPOLYTOPE, RNGType>(config.volume_method, Polytope);
+                volume_timer.stop("");
+
+                if (vol.ok) {
+                    double log_vol_orig = vol.log_volume + std::log(static_cast<double>(round_val));
+                        cout << "[Volume] Method: " << config.volume_method
+                            << ", volume: " << std::exp(log_vol_orig)
+                            << ", log-volume: " << log_vol_orig
+                            << ", time: " << volume_timer.get_total_time() << " s\n";
+                } else {
+                    cerr << "[Volume] Computation returned an invalid value (" << vol.volume << ").\n";
+                }
+            } catch (const std::exception& e) {
+                cerr << "[Volume] Error: " << e.what() << "\n";
+            }
+        }
+        //VOLUME END***********
         // Setup RNG 
         RNGType rng(Polytope.dimension());
         unsigned int seed = static_cast<unsigned int>(config.base_seed);

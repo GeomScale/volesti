@@ -73,6 +73,7 @@ else ()
     src/benchmark_run.cpp
     src/walk_parameters.cpp
     src/benchmark_utils.cpp
+    src/cli_options.cpp
     src/walk_result.cpp
     src/walk_registry.cpp
   )

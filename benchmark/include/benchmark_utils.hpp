@@ -13,7 +13,6 @@
 //vector to eigen converts a vector in an eigen compatible form. (eigen is numpy for c++) 
 //determine auto walk is used to choose a walk based on the polytope structure.
 
-
 class Timer {
 public:
     Timer(const std::string& name = "");
@@ -28,9 +27,7 @@ private:
     bool is_running;
 };
 
-
 void write_to_file(std::string filename, std::vector<Point> const& randPoints);
-
 
 template <typename MT>
 MT vector_to_eigen(const std::vector<Point>& someSamples) {

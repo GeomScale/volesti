@@ -63,6 +63,18 @@ Selects the rounding method. Available choices are:
 - vaidya_barrier
 - volumetric_barrier
 
+## Volume Calculation
+
+If this is set to true, the code will run a volume calcuation on the polytope selected.
+It is important to round really hard polytope before calculation their volume.
+
+## Volume method choice
+
+Select the volume method. Available choices are:
+
+-cooling_balls
+-cooling_gaussians
+
 ## Evaluate
 
 If you set this to true, some evaluation metrics will run over the samples. Check evaluation.hpp for more details.
