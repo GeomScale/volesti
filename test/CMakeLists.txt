@@ -224,6 +224,7 @@ add_test(NAME test_grdhr COMMAND sampling_test -tc=grdhr)
 add_test(NAME test_gbaw COMMAND sampling_test -tc=gbaw)
 add_test(NAME test_ghmc COMMAND sampling_test -tc=ghmc)
 add_test(NAME test_gabw COMMAND sampling_test -tc=gabw)
+add_test(NAME test_exponential_hmc COMMAND sampling_test -tc=exponential_hmc)
 add_test(NAME test_sparse COMMAND sampling_test -tc=sparse)
 
 add_executable (shake_and_bake_test shake_and_bake_test.cpp $<TARGET_OBJECTS:test_main>)
