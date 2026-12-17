@@ -461,6 +461,55 @@ void call_test_sparse(){
     CHECK(score.maxCoeff() < 1.1);
 }
 
+// Exponential exact HMC: exp(-lambda x_1) on the cube [-1, 1]^d has the exact
+// marginal mean E[x_1] = 1/lambda - coth(lambda), and E[x_i] = 0 for i > 1.
+// Checked for walk_length 1 and 5, so that both a stale A*p cache and steps
+// that do not chain are caught.
+template <typename NT>
+void call_test_exponential_hmc(){
+    typedef Cartesian<NT>    Kernel;
+    typedef typename Kernel::Point    Point;
+    typedef HPolytope<Point> Hpolytope;
+    typedef BoostRandomNumberGenerator<boost::mt19937, NT, 3> RNGType;
+
+    unsigned int d = 3, numpoints = 20000, nburns = 100;
+    Hpolytope P = generate_cube<Hpolytope>(d, false);
+    P.ComputeInnerBall();
+
+    std::cout << "--- Testing exponential exact HMC for H-cube3" << std::endl;
+    for (NT lambda : {NT(1), NT(2)}) {
+        for (unsigned int walkL : {1u, 5u}) {
+            RNGType rng(d);
+            Point c(d);
+            c.set_coord(0, lambda);
+            Point StartingPoint(d);
+            std::list<Point> randPoints;
+            exponential_sampling<ExponentialHamiltonianMonteCarloExactWalk>(
+                randPoints, P, rng, walkL, numpoints, c, NT(1),
+                StartingPoint, nburns);
+
+            Eigen::Matrix<NT, Eigen::Dynamic, 1> mean =
+                Eigen::Matrix<NT, Eigen::Dynamic, 1>::Zero(d);
+            unsigned int outside = 0;
+            for (auto const& q : randPoints) {
+                mean += q.getCoefficients();
+                if (!P.is_in(q)) ++outside;
+            }
+            mean /= NT(randPoints.size());
+            NT exact = NT(1) / lambda - NT(1) / std::tanh(lambda);
+            std::cout << "lambda = " << lambda << ", walk length = " << walkL
+                      << ": mean x1 = " << mean(0) << " (exact " << exact
+                      << "), mean x2 = " << mean(1) << std::endl;
+
+            CHECK(randPoints.size() == numpoints);
+            CHECK(outside == 0);
+            CHECK(std::abs(mean(0) - exact) < 0.03);
+            for (unsigned int i = 1; i < d; ++i)
+                CHECK(std::abs(mean(i)) < 0.03);
+        }
+    }
+}
+
 // The Dikin, Vaidya and John walks draw their random numbers from the walk's
 // generator: two runs with the same seed give the same points, and runs with
 // different seeds give different points.
@@ -533,6 +582,10 @@ TEST_CASE("ghmc") {
 
 TEST_CASE("gabw") {
     call_test_gabw<double>();
+}
+
+TEST_CASE("exponential_hmc") {
+    call_test_exponential_hmc<double>();
 }
 
 TEST_CASE("ellipsoid_walks_seed") {

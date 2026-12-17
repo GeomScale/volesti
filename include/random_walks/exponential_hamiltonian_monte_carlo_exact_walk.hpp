@@ -96,13 +96,15 @@ struct Walk
         unsigned int n = P.dimension();
         NT T;
         int failures = 0, it;
-        Point p0 = _p;
+        Point p0;
 
         for (auto j=0u; j<walk_length; ++j)
         {
             VOLESTI_CHECK_INTERRUPT();
+            p0 = _p;
             do {
                 _p = p0;
+                _facet_prev = -1;
                 failures++;
                 if (failures == 1000) { // if the number of failures exceeds 1000 then stop
                     return false;
@@ -113,8 +115,11 @@ struct Walk
                 it = 0;
                 while (it < _rho)
                 {
-                    auto pbpair = P.quadratic_positive_intersect(_p, _v, _Ac, _Temp, _lambdas,
-                                                             _Av, _lambda_prev, _facet_prev);
+                    auto pbpair = (it == 0)
+                        ? P.quadratic_positive_intersect(_p, _v, _Ac, _Temp, _lambdas,
+                                                         _Av, _facet_prev)
+                        : P.quadratic_positive_intersect(_p, _v, _Ac, _Temp, _lambdas,
+                                                         _Av, _lambda_prev, _facet_prev);
                     if (T <= pbpair.first) {
                         _p += ((T * T) / (-2.0*_Temp)) *_c + (T * _v);
                         _lambda_prev = T;
