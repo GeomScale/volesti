@@ -13,33 +13,25 @@
 #define PWALK_UTIL_MATH_FUNCTIONS_HPP_
 
 #include <Eigen/Dense>
-#include <boost/random.hpp>
 #include <cmath>
 
-// Define random number generator type
-typedef boost::mt19937 rng_t;
+// Random numbers come from the walk's generator, so that seeding it makes
+// the walk reproducible and independent chains use independent streams.
 
-template <typename Dtype>
-void sample_gaussian(const int n, const Dtype a,
-                     const Dtype sigma, Eigen::Matrix<Dtype, Eigen::Dynamic, 1>& r) {
-    static rng_t gen(1234567);
-    static boost::normal_distribution<Dtype> random_distribution(a, sigma);
-    static boost::variate_generator<rng_t&, boost::normal_distribution<Dtype> >
-    variate_generator(gen, random_distribution);
-
+// r[i] ~ N(a, sigma^2), i = 0, ..., n - 1
+template <typename Dtype, typename RandomNumberGenerator>
+void sample_gaussian(const int n, const Dtype a, const Dtype sigma,
+                     Eigen::Matrix<Dtype, Eigen::Dynamic, 1>& r,
+                     RandomNumberGenerator &rng) {
     for (int i = 0; i < n; ++i) {
-        r[i] = variate_generator();
+        r[i] = a + sigma * rng.sample_ndist();
     }
 }
 
-template <typename Dtype>
-Dtype rng_uniform(const Dtype a, const Dtype b) {
-    static rng_t gen(1234567);
-    static boost::uniform_real<Dtype> random_distribution(a, b);
-    static boost::variate_generator<rng_t&, boost::uniform_real<Dtype> >
-    variate_generator(gen, random_distribution);
-
-    return variate_generator();
+// a draw from U(a, b)
+template <typename Dtype, typename RandomNumberGenerator>
+Dtype rng_uniform(const Dtype a, const Dtype b, RandomNumberGenerator &rng) {
+    return a + (b - a) * rng.sample_urdist();
 }
 
 template <typename Dtype>
