@@ -1,0 +1,43 @@
+{
+    "global_settings": {
+        "target_ESS": 4000,
+        "time_limit_sec": 1000,
+        "base_seed": 42,
+        "dimensions": [5],
+        "rotation_angle": 0,
+        "polytope_choice": "LP_model",
+        "custom_A_file": "Cube_a.csv",
+        "custom_b_file": "Cube_b.csv",
+        "json_model": "models_biology_full/e_coli_core.biggr.json",
+        "lp_model": "models_netlib/afiro.mps",
+        "dynamic_batch_size": true,
+        "write_to_file": false,
+        "simplify": true,
+        "rounding": true,
+        "rounding_method": "log_barrier",
+        "find_volume": true,
+        "volume_method": "cooling_balls",
+        "evaluate": true,
+        "auto_walk": false,
+        "show_console_logs": true,
+        "show_menu": false
+    },
+"walks": {
+        "BallWalk":                 { "enabled": false, "samples": 10000, "walk_len_multiplier": 2, "walk_len_base": 0 },
+        "BilliardWalk":             { "enabled": false, "samples": 10000, "walk_len_multiplier": 0, "walk_len_base": 1 },
+        "AcceleratedBilliardWalk":  { "enabled": true, "samples": 10000,  "walk_len_multiplier": 0, "walk_len_base": 1 },
+        "SparseBilliardWalk":       { "enabled": false, "samples": 10000, "walk_len_multiplier": 0, "walk_len_base": 1 },
+        "CDHRWalk":                 { "enabled": false, "samples": 10000, "walk_len_multiplier": 2, "walk_len_base": 0 },
+        "RDHRWalk":                 { "enabled": false, "samples": 10000, "walk_len_multiplier": 2, "walk_len_base": 0 },
+        "DikinWalk":                { "enabled": false, "samples": 10000, "walk_len_multiplier": 2, "walk_len_base": 0 },
+        "JohnWalk":                 { "enabled": false, "samples": 10000, "walk_len_multiplier": 2, "walk_len_base": 0 },
+        "VaidyaWalk":               { "enabled": false, "samples": 10000, "walk_len_multiplier": 2, "walk_len_base": 0 },
+        "GaussianBallWalk":         { "enabled": false, "samples": 10000, "walk_len_multiplier": 2, "walk_len_base": 0, "a_i_param": 1.0 },
+        "GaussianCDHRWalk":         { "enabled": false, "samples": 10000, "walk_len_multiplier": 2, "walk_len_base": 0, "a_i_param": 1.0 },
+        "BilliardShakeAndBakeWalk": { "enabled": false, "samples": 10000, "walk_len_multiplier": 2, "walk_len_base": 0 },
+        "ShakeAndBakeWalk":         { "enabled": false, "samples": 10000, "walk_len_multiplier": 2, "walk_len_base": 0 },
+        "BCDHRWalk":                { "enabled": false, "samples": 10000, "walk_len_multiplier": 2, "walk_len_base": 0 },
+        "BRDHRWalk":                { "enabled": false, "samples": 10000, "walk_len_multiplier": 2, "walk_len_base": 0 },
+        "CRHMCWalk":                { "enabled": false, "samples": 10000, "walk_len_multiplier": 0, "walk_len_base": 1 }
+    }
+}
