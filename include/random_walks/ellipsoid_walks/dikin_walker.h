@@ -65,10 +65,11 @@ public:
         return curr_sample_;
     }
 
-    void proposal(Eigen::Matrix<Dtype, Eigen::Dynamic, 1>& new_sample){
+    template <typename RandomNumberGenerator>
+    void proposal(Eigen::Matrix<Dtype, Eigen::Dynamic, 1>& new_sample, RandomNumberGenerator &rng) {
         Eigen::Matrix<Dtype, Eigen::Dynamic, 1> gaussian_step =
                         Eigen::Matrix<Dtype, Eigen::Dynamic, 1>::Zero(this->nb_dim_);
-        sample_gaussian<Dtype>(this->nb_dim_, 0., 1., gaussian_step);
+        sample_gaussian<Dtype>(this->nb_dim_, 0., 1., gaussian_step, rng);
 
         // get hessian
         Eigen::Matrix<Dtype, Eigen::Dynamic, Eigen::Dynamic> new_sqrt_inv_hess =
@@ -78,7 +79,8 @@ public:
         new_sample = this->curr_sample_ + r_ / std::sqrt(Dtype(this->nb_dim_))  * (new_sqrt_inv_hess * gaussian_step);
     }
 
-    bool acceptRejectReverse(const Eigen::Matrix<Dtype, Eigen::Dynamic, 1>& new_sample){
+    template <typename RandomNumberGenerator>
+    bool acceptRejectReverse(const Eigen::Matrix<Dtype, Eigen::Dynamic, 1>& new_sample, RandomNumberGenerator &rng) {
         // get hessian on x
         Eigen::Matrix<Dtype, Eigen::Dynamic, Eigen::Dynamic> new_sqrt_inv_hess_x =
                         Eigen::Matrix<Dtype, Eigen::Dynamic, Eigen::Dynamic>::Zero(this->nb_dim_, this->nb_dim_);
@@ -94,7 +96,7 @@ public:
 
         Dtype ar_ratio = std::min<Dtype>(1., p_y_to_x/p_x_to_y);
 
-        Dtype random_num = rng_uniform<Dtype>(0., 1.);
+        Dtype random_num = rng_uniform<Dtype>(0., 1., rng);
         // lazy version of the walk
         if (random_num > ar_ratio) {
             return false;
@@ -103,13 +105,14 @@ public:
         return true;
     }
 
-    bool doSample(Eigen::Matrix<Dtype, Eigen::Dynamic, 1>& new_sample, const Dtype lazy = Dtype(0.5)){
-        proposal(new_sample);
+    template <typename RandomNumberGenerator>
+    bool doSample(Eigen::Matrix<Dtype, Eigen::Dynamic, 1>& new_sample, RandomNumberGenerator &rng, const Dtype lazy = Dtype(0.5)) {
+        proposal(new_sample, rng);
         this->nb_curr_samples_ += 1;
         // for lazy markov chain
-        Dtype random_num = rng_uniform<Dtype>(0., 1.);
+        Dtype random_num = rng_uniform<Dtype>(0., 1., rng);
         // check balance and check in polytope
-        if (random_num < lazy && this->checkInPolytope(new_sample) && acceptRejectReverse(new_sample)){
+        if (random_num < lazy && this->checkInPolytope(new_sample) && acceptRejectReverse(new_sample, rng)){
             this->curr_sample_ = new_sample;
             return true;
         } else {
