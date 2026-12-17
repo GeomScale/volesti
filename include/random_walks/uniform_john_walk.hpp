@@ -75,12 +75,12 @@ struct JohnWalk
         inline void apply(GenericPolytope &,
                           Point &p,   // a point to start
                           unsigned int const& walk_length,
-                          RandomNumberGenerator &)
+                          RandomNumberGenerator &rng)
         {
             for (auto j=0u; j<walk_length; ++j)
             {
                 VOLESTI_CHECK_INTERRUPT();
-                johnw.doSample(_vec_point);
+                johnw.doSample(_vec_point, rng);
             }
             p.set_coeffs(_vec_point);
         }

@@ -510,6 +510,44 @@ void call_test_exponential_hmc(){
     }
 }
 
+// The Dikin, Vaidya and John walks draw their random numbers from the walk's
+// generator: two runs with the same seed give the same points, and runs with
+// different seeds give different points.
+template <typename NT, typename WalkType>
+void call_test_ellipsoid_walk_seed(std::string const& name){
+    typedef Cartesian<NT>    Kernel;
+    typedef typename Kernel::Point    Point;
+    typedef HPolytope<Point> Hpolytope;
+    typedef BoostRandomNumberGenerator<boost::mt19937, NT> RNGType;
+
+    unsigned int d = 5, walkL = 2, numpoints = 100, nburns = 10;
+    Hpolytope P = generate_cube<Hpolytope>(d, false);
+    P.ComputeInnerBall();
+
+    auto run = [&](unsigned int seed) {
+        RNGType rng(d);
+        rng.set_seed(seed);
+        Point StartingPoint(d);
+        std::list<Point> randPoints;
+        uniform_sampling<WalkType>(randPoints, P, rng, walkL, numpoints,
+                                   StartingPoint, nburns);
+        return randPoints;
+    };
+    auto same = [](std::list<Point> const& x, std::list<Point> const& y) {
+        return x.size() == y.size()
+               && std::equal(x.begin(), x.end(), y.begin(),
+                             [](Point const& p, Point const& q) {
+                                 return p.getCoefficients() == q.getCoefficients();
+                             });
+    };
+
+    std::cout << "--- Testing seeding of the " << name << " walk" << std::endl;
+    std::list<Point> a = run(5), b = run(5), c = run(6);
+    CHECK(a.size() == numpoints);
+    CHECK(same(a, b));
+    CHECK(!same(a, c));
+}
+
 TEST_CASE("dikin") {
     call_test_dikin<double>();
 }
@@ -548,6 +586,12 @@ TEST_CASE("gabw") {
 
 TEST_CASE("exponential_hmc") {
     call_test_exponential_hmc<double>();
+}
+
+TEST_CASE("ellipsoid_walks_seed") {
+    call_test_ellipsoid_walk_seed<double, DikinWalk>("Dikin");
+    call_test_ellipsoid_walk_seed<double, VaidyaWalk>("Vaidya");
+    call_test_ellipsoid_walk_seed<double, JohnWalk>("John");
 }
 
 TEST_CASE("sparse") {
