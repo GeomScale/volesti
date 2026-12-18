@@ -86,10 +86,11 @@ struct Walk
             y += p;
             if (P.is_in(y) == -1)
             {
-                NT f_x = eval_exp(p, a_i);
-                NT f_y = eval_exp(y, a_i);
+                // the density ratio exp(-a ||y||^2) / exp(-a ||p||^2) as one
+                // exponential: far from the mode both densities underflow
                 NT rnd = rng.sample_urdist();
-                if (rnd <= f_y / f_x) {
+                if (rnd <= std::exp(-a_i * (y.squared_length()
+                                            - p.squared_length()))) {
                     p = y;
                 }
             }

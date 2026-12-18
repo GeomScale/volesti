@@ -18,6 +18,10 @@
 
 
 // Pick a point from the distribution exp(-a_i||x||^2) on the chord
+// [lower, upper].  With b the chord's unit direction and z the point of its
+// line closest to the mode (the origin), x = z + t b and
+// ||x||^2 = ||z||^2 + t^2, so t follows exp(-a_i t^2) on the chord: the
+// factor exp(-a_i ||z||^2) is constant along it and is left out.
 template
 <
     typename Point,
@@ -30,39 +34,19 @@ void chord_random_point_generator_exp(Point &lower,
                                       Point &p,
                                       RandomNumberGenerator& rng)
 {
-    NT r, r_val, fn;
     Point bef = upper - lower;
-    // pick from 1-dimensional gaussian if enough weight is inside polytope P
-    if (a_i > EXP_CHORD_TOLERENCE && std::sqrt(bef.squared_length()) >= (2.0 / std::sqrt(2.0 * a_i)))
+    const NT length = std::sqrt(bef.squared_length());
+    if (!(length > NT(0)))
     {
-        Point a = -1.0 * lower;
-        Point b = (1.0 / std::sqrt(bef.squared_length())) * bef;
-        Point z = (a.dot(b) * b) + lower;
-        NT low_bd = (lower[0] - z[0]) / b[0];
-        NT up_bd = (upper[0] - z[0]) / b[0];
-        while (true) {
-            r = rng.sample_ndist();//rdist(rng2);
-            r = r / std::sqrt(2.0 * a_i);
-            if (r >= low_bd && r <= up_bd) {
-                break;
-            }
-        }
-        p = (r * b) + z;
-
-    // select using rejection sampling from a bounding rectangle
-    } else {
-        NT M = get_max(lower, upper, a_i);
-        while (true) {
-            r = rng.sample_urdist();//urdist(rng2);
-            Point pef = r * upper;
-            p = ((1.0 - r) * lower) + pef;
-            r_val = M * rng.sample_urdist();//urdist(var.rng);
-            fn = eval_exp(p, a_i);
-            if (r_val < fn) {
-                break;
-            }
-        }
+        p = lower;
+        return;
     }
+    Point b = (NT(1) / length) * bef;
+    const NT t_lower = lower.dot(b);
+    Point z = lower - (t_lower * b);
+    const NT t = truncated_gaussian_sample(t_lower, t_lower + length, a_i,
+                                           rng);
+    p = (t * b) + z;
 }
 
 // Random directions hit-and-run walk with spherical Gaussian target distribution
