@@ -146,7 +146,7 @@ public:
 
         params.hit_ball = (polypair.first < ball_lambda.first) ? false : true;
         int facet = params.hit_ball ? P.num_of_hyperplanes() : polypair.second;
-        params.facet_prev = polypair.second;
+        params.facet_prev = params.hit_ball ? -1 : polypair.second;
 
         return std::pair<NT, int>(std::min(polypair.first, ball_lambda.first), facet);
     }
@@ -165,7 +165,7 @@ public:
 
         params.hit_ball = (polypair.first < ball_lambda.first) ? false : true;
         int facet = params.hit_ball ? P.num_of_hyperplanes() : polypair.second;
-        params.facet_prev = polypair.second;
+        params.facet_prev = params.hit_ball ? -1 : polypair.second;
 
         return std::pair<NT, int>(std::min(polypair.first, ball_lambda.first), facet);
     }
@@ -183,7 +183,7 @@ public:
 
         params.hit_ball = (polypair.first < ball_lambda.first) ? false : true;
         int facet = params.hit_ball ? P.num_of_hyperplanes() : polypair.second;
-        params.facet_prev = polypair.second;
+        params.facet_prev = params.hit_ball ? -1 : polypair.second;
 
         return std::pair<NT, int>(std::min(polypair.first, ball_lambda.first), facet);
     }

@@ -282,6 +282,16 @@ add_test(NAME volume_sob_hpolytope_skinny_cube COMMAND volume_sob_hpolytope -tc=
 add_test(NAME volume_sob_hpolytope_cube_overflow COMMAND volume_sob_hpolytope -tc=cube_overflow)
 set_property(TEST volume_sob_hpolytope_cube_overflow PROPERTY TIMEOUT 1)
 
+add_executable (billiard_ball_intersection_test billiard_ball_intersection_test.cpp $<TARGET_OBJECTS:test_main>)
+add_test(NAME billiard_ball_intersection_containment
+  COMMAND billiard_ball_intersection_test -tc=abw_ball_containment)
+add_test(NAME billiard_zonotope_intersection_containment
+  COMMAND billiard_ball_intersection_test -tc=abw_zonotope_containment)
+add_test(NAME billiard_ball_intersection_cb_exact
+  COMMAND billiard_ball_intersection_test -tc=cb_abw_exact)
+add_test(NAME billiard_ball_intersection_sob_exact
+  COMMAND billiard_ball_intersection_test -tc=sob_abw_exact)
+
 add_executable (hpolytope_edge_cases_test hpolytope_edge_cases_test.cpp $<TARGET_OBJECTS:test_main>)
 add_test(NAME hpolytope_edge_cases_zero_rows COMMAND hpolytope_edge_cases_test -tc=zero_rows)
 add_test(NAME hpolytope_edge_cases_inner_ball_failure COMMAND hpolytope_edge_cases_test -tc=inner_ball_failure)
@@ -509,6 +519,7 @@ set_target_properties(crhmc_sampling_test
 TARGET_LINK_LIBRARIES(new_volume_example highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(new_volume_example highs::highs coverage_config)
 TARGET_LINK_LIBRARIES(volume_sob_hpolytope highs::highs coverage_config)
+TARGET_LINK_LIBRARIES(billiard_ball_intersection_test highs::highs coverage_config)
 TARGET_LINK_LIBRARIES(volume_sob_vpolytope highs::highs coverage_config)
 TARGET_LINK_LIBRARIES(volume_cg_hpolytope highs::highs coverage_config)
 TARGET_LINK_LIBRARIES(volume_cg_vpolytope highs::highs coverage_config)

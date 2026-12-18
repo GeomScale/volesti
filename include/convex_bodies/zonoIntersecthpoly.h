@@ -171,12 +171,13 @@ public:
         std::pair <NT, int> polypair = HP.line_first_positive_intersect(r, v, Ar, Av, params);
         std::pair <NT, int> zonopair = Z.line_positive_intersect(r, v, Ar, Av);
         int facet = HP.num_of_hyperplanes();
-        params.facet_prev = polypair.second;
 
         if (polypair.first < zonopair.first ) {
             facet = polypair.second;
+            params.facet_prev = polypair.second;
             params.hit_ball = false;
         } else {
+            params.facet_prev = -1;
             params.hit_ball = true;
         }
 
@@ -195,12 +196,13 @@ public:
         std::pair <NT, int> polypair = HP.line_positive_intersect(r, v, Ar, Av, lambda_prev, params);
         std::pair <NT, int> zonopair = Z.line_positive_intersect(r, v, Ar, Av);
         int facet = HP.num_of_hyperplanes();
-        params.facet_prev = polypair.second;
 
         if (polypair.first < zonopair.first ) {
             facet = polypair.second;
+            params.facet_prev = polypair.second;
             params.hit_ball = false;
         } else {
+            params.facet_prev = -1;
             params.hit_ball = true;
         }
 
@@ -218,12 +220,13 @@ public:
         std::pair <NT, int> polypair = HP.line_positive_intersect(r, v, Ar, Av, lambda_prev, params);
         std::pair <NT, int> zonopair = Z.line_positive_intersect(r, v, Ar, Av);
         int facet = HP.num_of_hyperplanes();
-        params.facet_prev = polypair.second;
 
         if (polypair.first < zonopair.first ) {
             facet = polypair.second;
+            params.facet_prev = polypair.second;
             params.hit_ball = false;
         } else {
+            params.facet_prev = -1;
             params.hit_ball = true;
         }
 
