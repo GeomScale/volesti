@@ -15,6 +15,8 @@
 #include "random_walks/gaussian_helpers.hpp"
 
 // Pick a point from the distribution exp(-a_i||x||^2) on the coordinate chord
+// [l, u]: along a coordinate the other coordinates are fixed, so this is the
+// one-dimensional density exp(-a_i x^2) on [l, u]
 template
 <
     typename NT,
@@ -25,37 +27,7 @@ NT chord_random_point_generator_exp_coord(const NT &l,
                                           const NT &a_i,
                                           RandomNumberGenerator& rng)
 {
-    NT r, r_val, fn, dis;
-    // pick from 1-dimensional gaussian if enough weight is inside polytope P
-    if (a_i > EXP_CHORD_TOLERENCE && u - l >= 2.0 / std::sqrt(2.0 * a_i))
-    {
-        while (true) {
-            r = rng.sample_ndist();//rdist(rng2);
-            r = r / std::sqrt(2.0 * a_i);
-            if (r >= l && r <= u) {
-                break;
-            }
-        }
-        dis = r;
-
-    // select using rejection sampling from a bounding rectangle
-    }
-    else
-    {
-        NT M = get_max_coord(l, u, a_i);
-        while (true)
-        {
-            r = rng.sample_urdist();
-            dis = (1.0 - r) * l + r * u;
-            r_val = M * rng.sample_urdist();
-            fn = std::exp(-a_i * dis * dis);
-            if (r_val < fn)
-            {
-                break;
-            }
-        }
-    }
-    return dis;
+    return truncated_gaussian_sample(l, u, a_i, rng);
 }
 
 
