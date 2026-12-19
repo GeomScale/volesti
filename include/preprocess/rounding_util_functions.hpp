@@ -12,6 +12,7 @@
 #ifndef ROUNDING_UTIL_FUNCTIONS_HPP
 #define ROUNDING_UTIL_FUNCTIONS_HPP
 
+#include <algorithm>
 #include <memory>
 
 #include <Spectra/SymEigsSolver.h>
@@ -314,15 +315,22 @@ update_Bmat(MT &B, VT const& AtDe, VT const& d,
     } else if constexpr (std::is_base_of<Eigen::SparseMatrixBase<MT>, MT >::value)  
     {
         MT AtD_A = AtD * A;
-        int k = 0;
-        while(k < B.outerSize())
+        // B's leading n x n block holds the pattern of A^T A and the diagonal
+        // (init_Bmat), which contains that of AtD_A; an entry AtD_A lacks is
+        // 0.  Entries are matched by inner index, so that the loop is right
+        // for either storage order: advancing it2 by it1.row() < n - 1 never
+        // advanced it in outer index n - 1 of a row-major B, whose entries
+        // all took the first value
+        for (int k = 0; k < B.outerSize(); ++k)
         {
-            typename MT::InnerIterator it2(AtD_A, k <= n-1 ? k : k-1);
+            typename MT::InnerIterator it2(AtD_A, std::min(k, n - 1));
             for (typename MT::InnerIterator it1(B, k); it1; ++it1)
-            {                
+            {
                 if (it1.row() <= n-1 && it1.col() <= n-1)
                 {
-                    it1.valueRef() = it2.value();
+                    while (it2 && it2.index() < it1.index()) ++it2;
+                    it1.valueRef() = (it2 && it2.index() == it1.index())
+                                     ? it2.value() : NT(0);
                 }
                 else if (it1.row() == n && it1.col() <= n-1)
                 {
@@ -341,9 +349,7 @@ update_Bmat(MT &B, VT const& AtDe, VT const& d,
                 {
                     it1.valueRef() += 1e-14;
                 }
-                if (it1.row()<n-1) ++it2;
             }
-            k++;
         }
     } else 
     {

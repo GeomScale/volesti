@@ -37,8 +37,11 @@ void calcstep(MT const& A, MT const& A_trans, MT const& B,
     int m = A.rows(), n = A.cols();
     NT *vec_iter1 = tmp.data(), *vec_iter2 = y.data(), *vec_iter3 = s.data(),
        *vec_iter4 = r1.data(), *vec_iter5 = r4.data();
+    // tmp = (r1 .* y - r4) ./ s, as in Zhang's calcstep; dividing r1 by y
+    // instead amplified the rounding noise in r1 by 1 / y, up to ~1e12 for
+    // the facets away from the ball, and the iteration diverged or gave NaN
     for (int i = 0; i < m; ++i) {
-        *vec_iter1 = ((*vec_iter4) / (*vec_iter2) - (*vec_iter5)) / (*vec_iter3);
+        *vec_iter1 = ((*vec_iter4) * (*vec_iter2) - (*vec_iter5)) / (*vec_iter3);
         vec_iter1++; vec_iter2++; vec_iter3++; vec_iter4++; vec_iter5++;
     }
 

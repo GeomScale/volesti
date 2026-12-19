@@ -166,6 +166,113 @@ void call_test_cg_zero_row()
     CHECK(std::abs(volume - 8) / 8 < 0.2);
 }
 
+// max_inscribed_ball divided the primal residual by the dual y in its
+// Newton step (calcstep), where Zhang's algorithm multiplies.  The residual is
+// rounding noise of the size of ulp(|b|), and near the optimum y -> 0 for the
+// facets away from the ball, so the step was noise: depending on the scale and
+// position of P the iteration diverged or produced NaN, and the caller then
+// fell back to HiGHS (or, built without it, failed).  On develop 35 of the
+// 140 simplices below failed, and some were accepted with a radius 28% too
+// small.
+//
+// Simplices {x >= -t, sum x <= s - d t}, the standard simplex scaled by s and
+// moved by -t: the inradius is s / (d + sqrt(d)).
+void call_test_max_inscribed_ball_simplices()
+{
+    unsigned int checked = 0;
+    for (int d : {2, 3, 5, 10, 20, 50, 100})
+    {
+        for (NT scale : {0.01, 1.0, 49.0, 1000.0})
+        {
+            for (NT shift : {0.0, 1.0, 3.0, 100.0, 1e4})
+            {
+                MT A(d + 1, d);
+                A.topRows(d) = -MT::Identity(d, d);
+                A.row(d).setOnes();
+                VT b(d + 1);
+                b.head(d).setConstant(shift);
+                b(d) = scale - d * shift;
+                Hpolytope P(d, A, b);
+                P.normalize();
+                auto ball = max_inscribed_ball(P.get_mat(), P.get_vec(), 5000,
+                                               NT(1e-08));
+                const NT r = std::get<1>(ball);
+                const NT exact = scale / (d + std::sqrt(NT(d)));
+                const VT x = std::get<0>(ball);
+                const bool inside = x.allFinite()
+                    && (P.get_vec() - P.get_mat() * x).minCoeff() >= 0;
+                if (!(std::get<2>(ball) && inside
+                      && std::abs(r - exact) <= 1e-5 * exact))
+                {
+                    std::cout << "d = " << d << ", scale " << scale
+                              << ", shift " << shift << ": radius " << r
+                              << " (exact " << exact << "), converged "
+                              << std::get<2>(ball) << std::endl;
+                }
+                CHECK(std::get<2>(ball));
+                CHECK(inside);
+                CHECK(std::abs(r - exact) <= 1e-5 * exact);
+                ++checked;
+            }
+        }
+    }
+    CHECK(checked == 140);
+}
+
+// Every facet tangent to the ball, the case of a fully degenerate optimum:
+// m = 4d random unit normals and b = 1, so the largest ball is B(0, 1).  Also
+// with A sparse and row-major, as in a sparse HPolytope: update_Bmat filled
+// row n - 1 of the Schur matrix with one value there, and the iteration
+// diverged (-8.6e26 here, -1.9e25 on the triangle below)
+void call_test_max_inscribed_ball_all_tangent()
+{
+    typedef Eigen::SparseMatrix<NT, Eigen::RowMajor> SpMT;
+    boost::mt19937 gen(5);
+    boost::normal_distribution<NT> normal;
+    for (int d : {5, 20, 50})
+    {
+        const int m = 4 * d;
+        MT A(m, d);
+        for (int i = 0; i < m; ++i)
+        {
+            for (int j = 0; j < d; ++j) A(i, j) = normal(gen);
+            A.row(i).normalize();
+        }
+        auto ball = max_inscribed_ball(A, VT(VT::Ones(m)), 5000, NT(1e-08));
+        SpMT A_sparse = A.sparseView();
+        auto ball_sparse = max_inscribed_ball(A_sparse, VT(VT::Ones(m)), 5000,
+                                              NT(1e-08));
+        std::cout << "d = " << d << ", all facets tangent: radius "
+                  << std::get<1>(ball) << ", sparse " << std::get<1>(ball_sparse)
+                  << " (exact 1)" << std::endl;
+        CHECK(std::get<2>(ball));
+        CHECK(std::abs(std::get<1>(ball) - 1) < 1e-5);
+        CHECK(std::get<0>(ball).norm() < 1e-4);
+        CHECK(std::get<2>(ball_sparse));
+        CHECK(std::abs(std::get<1>(ball_sparse) - 1) < 1e-5);
+        CHECK(std::get<0>(ball_sparse).norm() < 1e-4);
+    }
+}
+
+// Through ComputeInnerBall, with and without HiGHS: the triangle
+// {x >= 0, x1 + x2 <= 49} failed (NaN), and built without HiGHS there was no
+// fallback, so the polytope had no inner ball
+template <typename Polytope>
+void call_test_compute_inner_ball_triangle()
+{
+    MT A(3, 2);
+    A << -1, 0, 0, -1, 1, 1;
+    VT b(3);
+    b << 0, 0, 49;
+    Polytope P(2, A, b);
+    std::pair<Point, NT> ball = P.ComputeInnerBall();
+    const NT exact = 49 / (2 + std::sqrt(NT(2)));
+    std::cout << "triangle of size 49: radius " << ball.second << " (exact "
+              << exact << ")" << std::endl;
+    CHECK(std::abs(ball.second - exact) <= 1e-5 * exact);
+    CHECK(P.is_in(ball.first) == -1);
+}
+
 TEST_CASE("zero_rows") {
     call_test_zero_rows<Hpolytope>();
     call_test_zero_rows<SparseHpolytope>();
@@ -195,4 +302,17 @@ TEST_CASE("cb_cg_inner_ball_failure") {
 
 TEST_CASE("cg_zero_row") {
     call_test_cg_zero_row();
+}
+
+TEST_CASE("max_inscribed_ball_simplices") {
+    call_test_max_inscribed_ball_simplices();
+}
+
+TEST_CASE("max_inscribed_ball_all_tangent") {
+    call_test_max_inscribed_ball_all_tangent();
+}
+
+TEST_CASE("compute_inner_ball_triangle") {
+    call_test_compute_inner_ball_triangle<Hpolytope>();
+    call_test_compute_inner_ball_triangle<SparseHpolytope>();
 }
