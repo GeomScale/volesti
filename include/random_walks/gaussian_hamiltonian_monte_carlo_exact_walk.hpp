@@ -8,6 +8,9 @@
 #ifndef RANDOM_WALKS_GAUSSIAN_EXACT_HMC_WALK_HPP
 #define RANDOM_WALKS_GAUSSIAN_EXACT_HMC_WALK_HPP
 
+#include <cmath>
+#include <limits>
+
 #include "random_walks/compute_diameter.hpp"
 
 #include "misc/interrupt.hpp"
@@ -77,7 +80,8 @@ struct Walk
                           : compute_diameter<GenericPolytope>
                             ::template compute<NT>(P);
         _omega = std::sqrt(NT(2) * a_i);
-        _rho = 100 * P.dimension(); // upper bound for the number of reflections (experimental)
+        // upper bound for the number of reflections (experimental)
+        _rho = params.set_rho ? params.rho : 100 * P.dimension();
         initialize(P, p, a_i, rng);
     }
 
@@ -119,7 +123,12 @@ struct Walk
                 it++;
             }
             if (it == _rho){
+                // too many reflections: reject the move, which keeps the
+                // chain reversible (the reversed trajectory has as many)
                 _p = p0;
+            } else {
+                // the last arc may end just outside P by rounding
+                nudge_in(P_normalized, _p);
             }
         }
         p = _p;
@@ -223,10 +232,12 @@ private :
                     = P.trigonometric_positive_intersect(_p, _v, _omega, _facet_prev);
             if (T <= pbpair.first) {
                 update_position(_p, _v, T, _omega);
+                nudge_in(P_normalized, _p);
                 break;
             } else if (it == _rho) {
                 _lambda_prev = rng.sample_urdist() * pbpair.first;
                 update_position(_p, _v, _lambda_prev, _omega);
+                nudge_in(P_normalized, _p);
                 break;
             }
             _lambda_prev = pbpair.first;
@@ -244,34 +255,28 @@ private :
     >
     inline void nudge_in(GenericPolytope& P, Point& p, NT tol=NT(0))
     {
+        // Move p back inside every facet it lies beyond (by rounding), along
+        // the facet's (unit) normal, to a few units of rounding inside it.
+        // The margin is relative to the size of the terms: an absolute one
+        // (it was 1e-7) is not small next to the length scale of the density
+        // near P when the mode is far away (about 1e-6 for variance 1e-6 and
+        // the mode at distance 1).
         MT A = P.get_mat();
         VT b = P.get_vec();
         int m = A.rows();
 
-        VT b_Ax = b - A * p.getCoefficients();
-        const NT* b_Ax_data = b_Ax.data();
-
-        NT dist;
+        VT Ap = A * p.getCoefficients();
 
         for (int i = 0; i < m; i++) {
-
-            dist = *b_Ax_data;
-
-            if (dist < NT(-tol)){
-                //Nudging correction
-                NT eps = -1e-7;
-
-                NT eps_1 = -dist;
+            NT const dist = b(i) - Ap(i);   // signed distance, < 0 outside
+            if (dist < NT(-tol)) {
+                NT const margin = NT(8) * std::numeric_limits<NT>::epsilon()
+                                  * (std::abs(b(i)) + std::abs(Ap(i)));
                 //A.row is already normalized, no need to do it again
-                VT A_i = A.row(i);
-                NT eps_2 = eps_1 + eps;
-
-                //Nudge the point inside with respect to the normal its vector
-                Point shift(A_i);
-                shift.operator*=(eps_2);
-                p.operator+=(shift);
+                Point shift(VT(A.row(i)));
+                shift *= -(margin - dist);
+                p += shift;
             }
-            b_Ax_data++;
         }
     }
 
