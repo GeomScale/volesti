@@ -414,13 +414,15 @@ public:
 
         for (int i = 0; i < m; i++) {
 
-            if (*sum_denom_data == NT(0)) {
-                //std::cout<<"div0"<<std::endl;
-                ;
-            } else {
+            // a facet with a.v > 0 bounds lamda from above, one with
+            // a.v < 0 from below; classifying by the sign of lamda instead
+            // drops the facet a point lies on or (by rounding) just beyond
+            if (*sum_denom_data > NT(0)) {
                 lamda = *sum_nom_data / *sum_denom_data;
-                if (lamda < min_plus && lamda > 0) min_plus = lamda;
-                if (lamda > max_minus && lamda < 0) max_minus = lamda;
+                if (lamda < min_plus) min_plus = lamda;
+            } else if (*sum_denom_data < NT(0)) {
+                lamda = *sum_nom_data / *sum_denom_data;
+                if (lamda > max_minus) max_minus = lamda;
             }
 
             sum_nom_data++;
@@ -817,14 +819,14 @@ public:
 
         for (int i = 0; i < m; i++) {
 
-            if (*sum_denom_data == NT(0)) {
-                //std::cout<<"div0"<<sum_denom<<std::endl;
-                ;
-            } else {
+            // classified by the sign of the direction's component, as in
+            // line_intersect
+            if (*sum_denom_data > NT(0)) {
                 lamda = *lamda_data * (1 / *sum_denom_data);
-                if (lamda < min_plus && lamda > 0) min_plus = lamda;
-                if (lamda > max_minus && lamda < 0) max_minus = lamda;
-
+                if (lamda < min_plus) min_plus = lamda;
+            } else if (*sum_denom_data < NT(0)) {
+                lamda = *lamda_data * (1 / *sum_denom_data);
+                if (lamda > max_minus) max_minus = lamda;
             }
             lamda_data++;
             sum_denom_data++;
@@ -853,14 +855,14 @@ public:
         for (int i = 0; i < m; i++) {
             NT a = A.coeff(i, rand_coord);
 
-            if (a == NT(0)) {
-                //std::cout<<"div0"<<std::endl;
-                ;
-            } else {
+            // classified by the sign of the direction's component, as in
+            // line_intersect
+            if (a > NT(0)) {
                 lamda = *data / a;
-                if (lamda < min_plus && lamda > 0) min_plus = lamda;
-                if (lamda > max_minus && lamda < 0) max_minus = lamda;
-
+                if (lamda < min_plus) min_plus = lamda;
+            } else if (a < NT(0)) {
+                lamda = *data / a;
+                if (lamda > max_minus) max_minus = lamda;
             }
             data++;
         }

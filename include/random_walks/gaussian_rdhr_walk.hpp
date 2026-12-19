@@ -43,10 +43,12 @@ void chord_random_point_generator_exp(Point &lower,
     }
     Point b = (NT(1) / length) * bef;
     const NT t_lower = lower.dot(b);
-    Point z = lower - (t_lower * b);
     const NT t = truncated_gaussian_sample(t_lower, t_lower + length, a_i,
                                            rng);
-    p = (t * b) + z;
+    // from the chord's end, not as t b + z: far from the mode both terms are
+    // large and the sum would lose the last bits, putting points just
+    // outside P
+    p = lower + ((t - t_lower) * b);
 }
 
 // Random directions hit-and-run walk with spherical Gaussian target distribution
