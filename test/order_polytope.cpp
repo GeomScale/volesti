@@ -122,6 +122,47 @@ void call_test_vec_mult() {
 }
 
 
+// The coordinate oracles must return the same chord as line_intersect along the axis,
+// before and after the facets are normalized
+template <typename NT>
+void call_test_line_intersect_coord() {
+    typedef Cartesian<NT>    Kernel;
+    typedef typename Kernel::Point Point;
+    typedef typename OrderPolytope<Point>::VT VT;
+    typedef typename Poset::RV RV;
+
+    // Create Poset, 4 elements, a0 <= a1, a0 <= a2, a1 <= a3
+    RV poset_data{{0, 1}, {0, 2}, {1, 3}};
+    Poset poset(4, poset_data);
+
+    for (bool normalize : {false, true}) {
+        OrderPolytope<Point> OP(poset);
+        if (normalize) OP.normalize();
+        unsigned int d = OP.dimension();
+
+        for (unsigned int prev = 0; prev < d; ++prev) {
+            for (unsigned int coord = 0; coord < d; ++coord) {
+                Point r_prev(4, {0.2, 0.4, 0.6, 0.8});
+                VT lamdas = VT::Zero(OP.num_of_hyperplanes());
+                OP.line_intersect_coord(r_prev, prev, lamdas);
+
+                // a move along the coordinate prev, as in a step of the CDHR walk
+                Point r = r_prev;
+                r.set_coord(prev, r[prev] + 0.05);
+                std::pair<NT, NT> chord = OP.line_intersect_coord(r, r_prev, coord, prev, lamdas);
+
+                Point e(d);
+                e.set_coord(coord, 1.0);
+                std::pair<NT, NT> expected = OP.line_intersect(r, e);
+
+                CHECK(chord.first == doctest::Approx(expected.first));
+                CHECK(chord.second == doctest::Approx(expected.second));
+            }
+        }
+    }
+}
+
+
 template <typename NT>
 void call_test_basics() {
     typedef Cartesian<NT>    Kernel;
@@ -173,6 +214,10 @@ TEST_CASE("basics") {
 
 TEST_CASE("line_intersect") {
     call_test_line_intersect<double>();
+}
+
+TEST_CASE("line_intersect_coord") {
+    call_test_line_intersect_coord<double>();
 }
 
 TEST_CASE("reflection") {
