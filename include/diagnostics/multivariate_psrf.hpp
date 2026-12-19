@@ -22,6 +22,9 @@
 #ifndef DIAGNOSTICS_PSRF_HPP
 #define DIAGNOSTICS_PSRF_HPP
 
+#include <Eigen/Cholesky>
+#include <limits>
+
 template <typename NT, typename VT, typename MT>
 NT multivariate_psrf(MT const& samples)
 {
@@ -38,14 +41,15 @@ NT multivariate_psrf(MT const& samples)
     MT W = ((norm_chain1 * norm_chain1.transpose()) / (NT(N1) - 1.0) +
             (norm_chain2 * norm_chain2.transpose()) / (NT(N2) - 1.0)) / NT(2);
 
-    VT mean00 = (mean1 + mean2) / 2.0;
+    // For two halves, B = delta * delta^T / 2, where delta = mean1 - mean2.
+    // With W = L L^T, W^{-1}B is similar to a symmetric matrix whose
+    // largest eigenvalue is ||L^{-1} delta||^2 / 2.
+    Eigen::LLT<MT> chol(W);
+    if (chol.info() != Eigen::Success)
+        return std::numeric_limits<NT>::quiet_NaN();
 
-    MT B = (mean1 - mean00) * (mean1 - mean00).transpose() +
-           (mean2 - mean00) * (mean2 - mean00).transpose();
-
-    MT WB = W.inverse() * B;
-    Eigen::SelfAdjointEigenSolver <MT> eigensolver(WB);
-    NT l_max = eigensolver.eigenvalues().maxCoeff();
+    VT scaled_mean_diff = chol.matrixL().solve(mean1 - mean2);
+    NT l_max = scaled_mean_diff.squaredNorm() / NT(2);
 
     NT R = (NT(N1) - NT(1))/NT(N1) + 1.5 * l_max;
     return R;
