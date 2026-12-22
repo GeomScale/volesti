@@ -55,8 +55,21 @@ function(GetSuiteSparse)
 
             # Build SuiteSparse
             message(STATUS "Building SuiteSparse...")
+            set(SUITESPARSE_PARALLEL_ARGS)
+            if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.12")
+                if(DEFINED ENV{CMAKE_BUILD_PARALLEL_LEVEL} AND NOT "$ENV{CMAKE_BUILD_PARALLEL_LEVEL}" STREQUAL "")
+                    set(SUITESPARSE_PARALLEL_ARGS --parallel "$ENV{CMAKE_BUILD_PARALLEL_LEVEL}")
+                else()
+                    include(ProcessorCount)
+                    ProcessorCount(SUITESPARSE_NUM_CORES)
+                    if(NOT SUITESPARSE_NUM_CORES OR SUITESPARSE_NUM_CORES EQUAL 0)
+                        set(SUITESPARSE_NUM_CORES 1)
+                    endif()
+                    set(SUITESPARSE_PARALLEL_ARGS --parallel "${SUITESPARSE_NUM_CORES}")
+                endif()
+            endif()
             execute_process(
-                COMMAND ${CMAKE_COMMAND} --build ${SUITESPARSE_BUILD_DIR} --config Release
+                COMMAND ${CMAKE_COMMAND} --build ${SUITESPARSE_BUILD_DIR} --config Release ${SUITESPARSE_PARALLEL_ARGS}
                 WORKING_DIRECTORY ${SUITESPARSE_BUILD_DIR}
                 RESULT_VARIABLE SUITESPARSE_BUILD_RESULT
                 OUTPUT_VARIABLE SUITESPARSE_BUILD_OUTPUT
