@@ -8,6 +8,8 @@
 #ifndef QUADRATIC_POLYNOMIAL_SOLVERS_H
 #define QUADRATIC_POLYNOMIAL_SOLVERS_H
 
+#include <cmath>
+
 // The function compute the roots of a quadratic polynomial equation
 template <typename NT>
 bool solve_quadratic_polynomial(NT const& a, NT const& b, NT const& c, NT &x1, NT &x2) 
@@ -39,4 +41,3 @@ bool solve_quadratic_polynomial(NT const& a, NT const& b, NT const& c, NT &x1, N
 
 
 #endif
-

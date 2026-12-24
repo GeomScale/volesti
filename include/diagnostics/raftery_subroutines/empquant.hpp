@@ -12,6 +12,8 @@
 #ifndef EMPQUANT_HPP
 #define EMPQUANT_HPP
 
+#include <algorithm>
+
 
 template <typename VT, typename NT>
 NT empquant(VT const& sorted_samples, NT const& q)

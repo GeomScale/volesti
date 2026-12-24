@@ -12,6 +12,8 @@
 #ifndef PPND_HPP
 #define PPND_HPP
 
+#include <cmath>
+
 template <typename NT>
 NT ppnd(NT const& p)
 {
@@ -53,4 +55,3 @@ NT ppnd(NT const& p)
 }
 
 #endif
-
