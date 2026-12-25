@@ -623,10 +623,8 @@ public:
 
         // iterate over all hyperplanes
         for(unsigned int i = 0; i<rows; ++i) {
+            // _A already holds the normalized rows after normalize()
             NT a = _A(i, rand_coord);
-            if(_normalized) {
-                a = a / _row_norms(i);
-            }
 
             if (a == NT(0)) {
                 // throw std::runtime_error("Error: division by 0");
