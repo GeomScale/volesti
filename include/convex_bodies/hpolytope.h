@@ -16,6 +16,7 @@
 #ifndef HPOLYTOPE_H
 #define HPOLYTOPE_H
 
+#include <cmath>
 #include <limits>
 #include <stdexcept>
 #include <vector>
@@ -975,68 +976,52 @@ public:
     }
 
 
-    // Boundary oracle for exact hmc spherical gaussian sampling
-    // compute intersection point of ray starting from r and pointing to v
-    // with polytope discribed by A and b (the ray describes a curve)
+    // Boundary oracle for exact hmc spherical gaussian sampling: the first
+    // time t > 0 at which the curve x(t) = r cos(omega t) + v / omega sin(omega t)
+    // leaves P, and the facet it leaves through.
+    //
+    // For facet i, a.x(t) = n cos(omega t) + (d / omega) sin(omega t)
+    // = C cos(omega t + Phi), with n = a.r, d = a.v. It crosses a.x = b twice
+    // per period; only the crossing where a.x(t) increases leaves the
+    // half-space, and from a point inside P it comes first. Taking only that
+    // root needs no tolerance to skip the facet just reflected on (there the
+    // curve enters the half-space), which an absolute time tolerance could not
+    // do far from the mode, where a bounce lasts about 1e-6. A point on or
+    // beyond facet i moving outwards (d > 0) hits it at t = 0.
+    // C^2 - b^2 = (d / omega)^2 - (b - n)(n + b) is formed from the slack
+    // b - n, without cancellation in C - |b| when |b| is large.
     std::pair<NT, int> trigonometric_positive_intersect(Point const& r, Point const& v,
                                                         NT const& omega, int &facet_prev) const
     {
-        constexpr NT pi_2 = NT(2.0) * M_PI;
+        NT const period = NT(2.0) * M_PI / omega;
         NT t = std::numeric_limits<NT>::max();
-
-        int m = num_of_hyperplanes();
         int facet = -1;
 
-        VT sum_nom;
-        VT sum_denom;
-        sum_nom.noalias() = A * r.getCoefficients();
-        sum_denom.noalias() = A * v.getCoefficients();
+        VT Ar, Av;
+        Ar.noalias() = A * r.getCoefficients();
+        Av.noalias() = A * v.getCoefficients();
 
-        NT* sum_nom_data = sum_nom.data();
-        NT* sum_denom_data = sum_denom.data();
-        const NT* b_data = b.data();
-
-        const NT omega_sqr = omega * omega;
-        const NT pi_2_omega = pi_2 / omega;
-
-        for (int i = 0; i < m; i++) {
-
-            NT C = std::sqrt((*sum_nom_data) * (*sum_nom_data) + ((*sum_denom_data) * (*sum_denom_data))
-              / omega_sqr);
-            NT Phi = std::atan((-(*sum_denom_data)) / ((*sum_nom_data) * omega));
-
-            if ((*sum_denom_data) < 0.0 && Phi < 0.0) {
-                Phi += M_PI;
-            } else if ((*sum_denom_data) > 0.0 && Phi > 0.0) {
-                Phi -= M_PI;
+        for (int i = 0; i < num_of_hyperplanes(); i++) {
+            NT const n = Ar(i);
+            NT const dw = Av(i) / omega;
+            NT const slack = b(i) - n;
+            NT const disc = dw * dw - slack * (n + b(i));   // C^2 - b^2
+            if (!(disc > NT(0))) {
+                continue;   // the curve never crosses the hyperplane
             }
-
-            if (C > (*b_data)) {
-                NT acos_b = std::acos((*b_data) / C);
-                NT t1 = (acos_b - Phi) / omega;
-                if (facet_prev == i && std::abs(t1) < 1e-10){
-                    t1 = pi_2_omega;
-                }
-
-                NT t2 = (-acos_b - Phi) / omega;
-                if (facet_prev == i && std::abs(t2) < 1e-10){
-                    t2 = pi_2_omega;
-                }
-
-                t1 += (t1 < NT(0)) ? pi_2_omega : NT(0);
-                t2 += (t2 < NT(0)) ? pi_2_omega : NT(0);
-
-                NT tmin = std::min(t1, t2);
-
-                if (tmin < t && tmin > NT(0)) {
-                    facet = i;
-                    t = tmin;
-                }
+            NT const theta = -std::atan2(std::sqrt(disc), b(i));   // exit angle
+            NT const Phi = std::atan2(-dw, n);
+            NT ti = (theta - Phi) / omega;
+            if (ti <= NT(0)) {
+                // d > 0: on or beyond the facet and moving out (the root
+                // is rounded to the past); otherwise the next exit is a
+                // period later
+                ti = (Av(i) > NT(0)) ? NT(0) : ti + period;
             }
-
-            sum_nom_data++;
-            sum_denom_data++;
-            b_data++;
+            if (ti < t) {
+                t = ti;
+                facet = i;
+            }
         }
         facet_prev = facet;
         return std::make_pair(t, facet);

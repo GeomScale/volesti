@@ -10,7 +10,9 @@
 // deviations from the mode was practically never hit, and their bounding-box
 // rejection used absolute densities exp(-a ||x||^2), which underflow to 0 far
 // from the mode; both loops never ended.  The Gaussian ball walk divided two
-// such densities, 0 / 0, and never moved.
+// such densities, 0 / 0, and never moved.  Exact HMC reflected twice on the
+// facet nearest the mode when rounding put the root it had just used after
+// t = 0, and so left P; its correction for rounding pushed points outwards.
 //
 // The one-dimensional sampler is checked against exact moments in every one of
 // its branches.  The walks are checked on boxes far from the mode, where the
@@ -134,12 +136,13 @@ void call_test_truncated_gaussian()
 // Sample the Gaussian exp(-a ||x||^2) restricted to the box
 // [x1_low, x1_low + 2] x [-1, 1] with WalkTypePolicy, starting at its center,
 // and check the mean of x1 against the exact one; return its error.  The ball
-// walk takes the radius ball_radius.
+// walk takes the radius walk_parameter, exact HMC the trajectory length
+// walk_parameter (its default, the diameter, if 0).
 template <typename NT, typename WalkTypePolicy>
 NT check_far_box(NT const& x1_low, NT const& a,
                  unsigned int const& walk_length, NT const& tolerance,
                  std::string const& name, unsigned int const& seed = 1,
-                 NT const& ball_radius = 0)
+                 NT const& walk_parameter = 0)
 {
     typedef Cartesian<NT> Kernel;
     typedef typename Kernel::Point Point;
@@ -162,9 +165,27 @@ NT check_far_box(NT const& x1_low, NT const& a,
     const unsigned int N = 4000, nburns = 100;
     if constexpr (std::is_same<WalkTypePolicy, GaussianBallWalk>::value)
     {
-        GaussianBallWalk walk_type(ball_radius);
+        GaussianBallWalk walk_type(walk_parameter);
         gaussian_sampling(points, P, rng, walk_type, walk_length, N, a, p,
                           nburns);
+    }
+    else if constexpr (std::is_same<WalkTypePolicy,
+                       GaussianHamiltonianMonteCarloExactWalk>::value)
+    {
+        if (walk_parameter > NT(0))
+        {
+            GaussianHamiltonianMonteCarloExactWalk walk_type(walk_parameter);
+            gaussian_sampling(points, P, rng, walk_type, walk_length, N, a, p,
+                              nburns);
+        }
+        else
+        {
+            // the default length, the diameter, is read from the inner
+            // ball, which must be computed first (B5)
+            P.ComputeInnerBall();
+            gaussian_sampling<WalkTypePolicy>(points, P, rng, walk_length, N,
+                                              a, p, nburns);
+        }
     }
     else
     {
@@ -195,7 +216,7 @@ NT check_far_box(NT const& x1_low, NT const& a,
 template <typename NT>
 void call_test_far_hit_and_run()
 {
-    // 6.3 standard deviations from the mode: the draws from the Gaussian
+    // 9.5 standard deviations from the mode: the draws from the Gaussian
     // practically never hit a chord
     check_far_box<NT, GaussianCDHRWalk>(3, 5, 1, 0.0055, "CDHR");
     check_far_box<NT, GaussianRDHRWalk>(3, 5, 1, 0.0045, "RDHR");
@@ -221,6 +242,27 @@ void call_test_far_ball_walk()
                                         0.05);
 }
 
+// Exact HMC far from the mode, where a trajectory bounces on the facet
+// nearest the mode every ~1e-6 time units.  The root of the facet just
+// reflected on was skipped only within an absolute 1e-10 of t = 0, so a
+// rounded root reflected the point a second time, outwards, and it left P for
+// good; and nudge_in pushed points that rounding had put just outside P
+// further out.
+template <typename NT>
+void call_test_far_exact_hmc()
+{
+    typedef GaussianHamiltonianMonteCarloExactWalk HMC;
+    // 9.5 standard deviations from the mode, default trajectory length
+    check_far_box<NT, HMC>(3, 5, 1, 0.005, "exact HMC");
+    // a Gaussian with sd 1e-3, then 1e-4, at distance 1 from the box: the
+    // mass lies within ~1e-6 (1e-8) of the face x1 = 1, where the mean of x1
+    // is 1 + 1e-6 (1 + 1e-8).  The old code left P in 14 (30) of seeds 1-30,
+    // seeds 1 and 2 (1) among them; the short trajectories let the chain move
+    check_far_box<NT, HMC>(1, 5e5, 5, 1.1e-7, "exact HMC", 1, 1e-3);
+    check_far_box<NT, HMC>(1, 5e5, 5, 1.1e-7, "exact HMC", 2, 1e-3);
+    check_far_box<NT, HMC>(1, 5e7, 5, 2e-9, "exact HMC", 1, 1e-4);
+}
+
 TEST_CASE("truncated_gaussian") {
     call_test_truncated_gaussian<double>();
 }
@@ -231,4 +273,8 @@ TEST_CASE("far_hit_and_run") {
 
 TEST_CASE("far_ball_walk") {
     call_test_far_ball_walk<double>();
+}
+
+TEST_CASE("far_exact_hmc") {
+    call_test_far_exact_hmc<double>();
 }

@@ -232,9 +232,11 @@ add_executable (gaussian_far_from_mode_test gaussian_far_from_mode_test.cpp $<TA
 add_test(NAME test_truncated_gaussian COMMAND gaussian_far_from_mode_test -tc=truncated_gaussian)
 add_test(NAME test_gaussian_far_hit_and_run COMMAND gaussian_far_from_mode_test -tc=far_hit_and_run)
 add_test(NAME test_gaussian_far_ball_walk COMMAND gaussian_far_from_mode_test -tc=far_ball_walk)
+add_test(NAME test_gaussian_far_exact_hmc COMMAND gaussian_far_from_mode_test -tc=far_exact_hmc)
 # a regression hangs; fail it instead
 set_tests_properties(test_truncated_gaussian test_gaussian_far_hit_and_run
-                     test_gaussian_far_ball_walk PROPERTIES TIMEOUT 120)
+                     test_gaussian_far_ball_walk test_gaussian_far_exact_hmc
+                     PROPERTIES TIMEOUT 120)
 
 add_executable (shake_and_bake_test shake_and_bake_test.cpp $<TARGET_OBJECTS:test_main>)
 add_test(NAME test_shake_and_bake COMMAND shake_and_bake_test -tc=shake_and_bake)
