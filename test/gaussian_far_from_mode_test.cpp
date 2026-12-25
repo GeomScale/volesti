@@ -16,10 +16,14 @@
 // its branches.  The walks are checked on boxes far from the mode, where the
 // Gaussian factorises and the exact means are one-dimensional integrals; each
 // tolerance is about twice the largest error over seeds 1-30.
+//
+// Much further from the mode, hit-and-run gave a point rounded onto or beyond
+// a facet a chord with no upper end, and left P.
 
 #include "doctest.h"
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <list>
 #include <type_traits>
 #include <vector>
@@ -44,17 +48,28 @@ NT closest_to_zero(NT const& l, NT const& u)
 // Mean and variance of the density proportional to exp(-a t^2) on [l, u], by
 // the midpoint rule.  The density is taken relative to its largest value, at
 // m, so that it does not underflow, and the moments are accumulated in t - m,
-// so that a small variance far from 0 is not lost to cancellation.
+// so that a small variance far from 0 is not lost to cancellation.  Only the
+// part of [l, u] within w of m is integrated, where w is the smaller of the
+// distances at which a (t^2 - m^2) reaches 40 (density below e^-40 of its
+// largest value): far from 0 the mass lies within about 1 / (2 a |m|) of m,
+// which can be much shorter than the interval.
 template <typename NT>
 std::pair<NT, NT> exact_moments(NT const& l, NT const& u, NT const& a)
 {
     const NT m = closest_to_zero(l, u);
+    NT w = std::numeric_limits<NT>::max();
+    if (a > NT(0))
+    {
+        w = std::sqrt(NT(40) / a);
+        if (m != NT(0)) w = std::min(w, NT(20) / (a * std::abs(m)));
+    }
+    const NT lo = std::max(l, m - w), hi = std::min(u, m + w);
     const unsigned int n = 200000;
-    const NT h = (u - l) / NT(n);
+    const NT h = (hi - lo) / NT(n);
     NT s0 = 0, s1 = 0, s2 = 0;
     for (unsigned int i = 0; i < n; ++i)
     {
-        const NT y = (l - m) + (NT(i) + NT(0.5)) * h;   // t - m
+        const NT y = (lo - m) + (NT(i) + NT(0.5)) * h;   // t - m
         const NT f = std::exp(-a * y * (y + NT(2) * m));
         s0 += f;
         s1 += f * y;
@@ -157,14 +172,16 @@ NT check_far_box(NT const& x1_low, NT const& a,
                                           p, nburns);
     }
 
-    NT mean = 0;
+    // x1 - x1_low is summed: a sum of thousands of x1 ~ 1e7 would lose the
+    // mean's distance from the face (~1e-7) to rounding
+    NT sum = 0;
     unsigned int outside = 0;
     for (auto const& q : points)
     {
-        mean += q[0];
+        sum += q[0] - x1_low;
         if (P.is_in(q) == 0) ++outside;
     }
-    mean /= points.size();
+    const NT mean = x1_low + sum / points.size();
     const NT exact = exact_moments(x1_low, x1_low + 2, a).first;
     std::cout << name << ", box from x1 = " << x1_low << ", a = " << a
               << ": mean x1 " << mean << " (exact " << exact << ")"
@@ -185,6 +202,16 @@ void call_test_far_hit_and_run()
     // exp(-a ||x||^2) underflows to 0 on the box
     check_far_box<NT, GaussianCDHRWalk>(49, 0.4, 1, 0.002, "CDHR");
     check_far_box<NT, GaussianRDHRWalk>(49, 0.4, 1, 0.002, "RDHR");
+    // 1e6 and 1e7 standard deviations from the mode: the mass lies within
+    // ~1e-6 (1e-7) of the face x1 = x1_low.  A point rounded onto or just
+    // beyond that face got no upper end for its chord, which was then drawn
+    // from the whole Gaussian, at the mode.  On develop these left P in 5, 8,
+    // 30 and 26 of seeds 1-30 (seeds 7 and 1 among them), and RDHR at 1e7
+    // gave NaN points in every seed
+    check_far_box<NT, GaussianCDHRWalk>(1e6, 0.5, 1, 1e-7, "CDHR", 7);
+    check_far_box<NT, GaussianRDHRWalk>(1e6, 0.5, 1, 1e-7, "RDHR", 7);
+    check_far_box<NT, GaussianCDHRWalk>(1e7, 0.5, 1, 8e-9, "CDHR", 1);
+    check_far_box<NT, GaussianRDHRWalk>(1e7, 0.5, 1, 8e-9, "RDHR", 1);
 }
 
 template <typename NT>
