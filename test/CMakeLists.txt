@@ -499,6 +499,9 @@ add_test(NAME test_z_membership COMMAND test_zpolyoracles -tc=test_membership)
 add_test(NAME test_z_line_intersection COMMAND test_zpolyoracles -tc=test_line_intersection)
 add_test(NAME test_z_float_zonotope COMMAND test_zpolyoracles -tc=test_float_zonotope)
 
+add_executable(zonotope_generators_test zonotope_generators_test.cpp $<TARGET_OBJECTS:test_main>)
+add_test(NAME zonotope_generators_exponential_lengths COMMAND zonotope_generators_test -tc=exponential_lengths)
+
 add_executable(simplification_test simplification_test.cpp $<TARGET_OBJECTS:test_main>)
 add_test(NAME simplification_simplex COMMAND simplification_test -tc=simplex)
 add_test(NAME simplification_redundant_cube COMMAND simplification_test -tc=redundant_cube)
@@ -561,6 +564,7 @@ TARGET_LINK_LIBRARIES(hpolytope_edge_cases_test highs::highs ${MKL_LINK} coverag
 TARGET_LINK_LIBRARIES(hpolytope_edge_cases_test_no_highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(interrupt_hook_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(standalone_headers_test ${MKL_LINK} coverage_config)
+TARGET_LINK_LIBRARIES(zonotope_generators_test ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(crhmc_volume_edge_cases_test highs::highs ${PTHREAD} ${GMP} ${MPSOLVE} ${FFTW3} ${MKL_LINK} QD_LIB coverage_config)
 find_package(LAPACK REQUIRED)
 find_package(BLAS REQUIRED)
