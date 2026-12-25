@@ -89,7 +89,17 @@ void call_test_max_ball_sparse() {
     CHECK(OP.is_in(Point(center)) == -1);
     auto [E, x0, round_val] = inscribed_ellipsoid_rounding<MT, VT, NT>(OP, Point(center));
     
-    CHECK((center - center_).norm() <= 1e-06);
+    // The largest ball is not unique: no facet through x3 touches it, so x3
+    // may lie anywhere in [0.5, 1 - r], and the interior point method stops
+    // at some point of that segment (0.593398 before the calcstep fix,
+    // 0.593395 after).  Check the coordinates the optimum fixes, the segment,
+    // and that the ball lies in P.
+    CHECK(std::abs(center(0) - center_(0)) <= 1e-06);
+    CHECK(std::abs(center(1) - center_(1)) <= 1e-06);
+    CHECK(std::abs(center(3) - center_(3)) <= 1e-06);
+    CHECK(center(2) >= 0.5 - 1e-06);
+    CHECK(center(2) <= 1 - 0.207107 + 1e-06);
+    CHECK((b - A * center).minCoeff() >= radius - 1e-06);
     CHECK(std::abs(radius - 0.207107) <= 1e-06);
     CHECK(converged);
 }

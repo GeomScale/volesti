@@ -300,6 +300,9 @@ add_test(NAME hpolytope_edge_cases_sob_small_radius COMMAND hpolytope_edge_cases
 add_test(NAME hpolytope_edge_cases_sob_inner_ball_failure COMMAND hpolytope_edge_cases_test -tc=sob_inner_ball_failure)
 add_test(NAME hpolytope_edge_cases_cb_cg_inner_ball_failure COMMAND hpolytope_edge_cases_test -tc=cb_cg_inner_ball_failure)
 add_test(NAME hpolytope_edge_cases_cg_zero_row COMMAND hpolytope_edge_cases_test -tc=cg_zero_row)
+add_test(NAME hpolytope_edge_cases_max_inscribed_ball_simplices COMMAND hpolytope_edge_cases_test -tc=max_inscribed_ball_simplices)
+add_test(NAME hpolytope_edge_cases_max_inscribed_ball_all_tangent COMMAND hpolytope_edge_cases_test -tc=max_inscribed_ball_all_tangent)
+add_test(NAME hpolytope_edge_cases_compute_inner_ball_triangle COMMAND hpolytope_edge_cases_test -tc=compute_inner_ball_triangle)
 
 # Same tests without HiGHS: the inner-ball failure path differs (the
 # Octave binding builds this way)
@@ -312,6 +315,7 @@ add_test(NAME hpolytope_edge_cases_no_highs_sob_small_radius COMMAND hpolytope_e
 add_test(NAME hpolytope_edge_cases_no_highs_sob_inner_ball_failure COMMAND hpolytope_edge_cases_test_no_highs -tc=sob_inner_ball_failure)
 add_test(NAME hpolytope_edge_cases_no_highs_cb_cg_inner_ball_failure COMMAND hpolytope_edge_cases_test_no_highs -tc=cb_cg_inner_ball_failure)
 add_test(NAME hpolytope_edge_cases_no_highs_cg_zero_row COMMAND hpolytope_edge_cases_test_no_highs -tc=cg_zero_row)
+add_test(NAME hpolytope_edge_cases_no_highs_compute_inner_ball_triangle COMMAND hpolytope_edge_cases_test_no_highs -tc=compute_inner_ball_triangle)
 
 add_executable (standalone_headers_test standalone_headers_test.cpp $<TARGET_OBJECTS:test_main>)
 target_compile_definitions(standalone_headers_test PRIVATE DISABLE_HIGHS)
