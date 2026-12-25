@@ -9,6 +9,7 @@
 #define Z_POLYTOPES_GEN_H
 
 #include <exception>
+#include <boost/random/exponential_distribution.hpp>
 
 #ifndef isnan
   using std::isnan;
@@ -115,7 +116,7 @@ Polytope gen_zonotope_exponential(int dim, int m, double seed = std::numeric_lim
         rng.seed(rng_seed);
     }
     boost::normal_distribution<> rdist(0, 1);
-    boost::normal_distribution<> expdist(1.0/30.0);
+    boost::random::exponential_distribution<> expdist(1.0/30.0);
 
     MT A;
     VT b;
