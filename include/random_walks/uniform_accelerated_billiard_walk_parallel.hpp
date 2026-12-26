@@ -112,6 +112,8 @@ struct AcceleratedBilliardWalkParallel
                 T = -std::log(rng.sample_urdist()) * _L;
                 params.v = GetDirection<Point>::apply(n, rng);
                 _p0 = params.p;
+                // the direction is new, so no facet may be skipped
+                params.update_step_parameters.facet_prev = -1;
 
                 it = 0;
                 std::pair<NT, int> pbpair = P.line_positive_intersect(params.p, params.v, params.lambdas, params.Av, 
