@@ -228,6 +228,9 @@ add_test(NAME test_gabw COMMAND sampling_test -tc=gabw)
 add_test(NAME test_exponential_hmc COMMAND sampling_test -tc=exponential_hmc)
 add_test(NAME test_sparse COMMAND sampling_test -tc=sparse)
 
+add_executable (billiard_walk_reset_test billiard_walk_reset_test.cpp $<TARGET_OBJECTS:test_main>)
+add_test(NAME test_billiard_reset COMMAND billiard_walk_reset_test -tc=billiard_reset)
+
 add_executable (gaussian_far_from_mode_test gaussian_far_from_mode_test.cpp $<TARGET_OBJECTS:test_main>)
 add_test(NAME test_truncated_gaussian COMMAND gaussian_far_from_mode_test -tc=truncated_gaussian)
 add_test(NAME test_gaussian_far_hit_and_run COMMAND gaussian_far_from_mode_test -tc=far_hit_and_run)
@@ -537,6 +540,7 @@ TARGET_LINK_LIBRARIES(volume_cb_vpoly_intersection_vpoly highs::highs ${MKL_LINK
 TARGET_LINK_LIBRARIES(rounding_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(mcmc_diagnostics_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(sampling_test highs::highs ${MKL_LINK} coverage_config)
+TARGET_LINK_LIBRARIES(billiard_walk_reset_test highs::highs coverage_config)
 TARGET_LINK_LIBRARIES(gaussian_far_from_mode_test highs::highs coverage_config)
 TARGET_LINK_LIBRARIES(billiard_shake_and_bake_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(shake_and_bake_test highs::highs ${MKL_LINK} coverage_config)

@@ -109,8 +109,16 @@ struct Walk
             int it = 0;
             while (it < 50*n)
             {
-                auto pbpair = P.line_positive_intersect(_p, _v, _lambdas,
-                                                        _Av, _lambda_prev);
+                // After a reset (see below) the cached A*p and A*v no longer
+                // match _p, so the first intersection is computed from scratch
+                std::pair<NT, int> pbpair;
+                if (_reset) {
+                    pbpair = P.line_positive_intersect(_p, _v, _lambdas, _Av);
+                    _reset = false;
+                } else {
+                    pbpair = P.line_positive_intersect(_p, _v, _lambdas,
+                                                       _Av, _lambda_prev);
+                }
 
                 if (T <= pbpair.first) {
                     _p += (T * _v);
@@ -128,6 +136,7 @@ struct Walk
             }
             if (it == 50*n){
                 _p = p0;
+                _reset = true;
             }
         }
         p = _p;
@@ -153,6 +162,7 @@ private :
         _lambdas.setZero(P.num_of_hyperplanes());
         _Av.setZero(P.num_of_hyperplanes());
         _p = p;
+        _reset = false;
         _v = GetDirection<Point>::apply(n, rng);
 
         NT T = rng.sample_urdist() * _Len;
@@ -194,6 +204,7 @@ private :
     Point _p;
     Point _v;
     NT _lambda_prev;
+    bool _reset;
     typename Point::Coeff _lambdas;
     typename Point::Coeff _Av;
 };
