@@ -369,6 +369,8 @@ add_test(NAME volume_cb_zonotopes_uniform_zonotopes
 add_executable (volume_cb_vpoly_intersection_vpoly volume_cb_vpoly_intersection_vpoly.cpp $<TARGET_OBJECTS:test_main>)
 add_test(NAME volume_cb_vpoly_intersection_vpoly_random_vpoly_sphere
           COMMAND volume_cb_vpoly_intersection_vpoly -tc=random_vpoly_sphere)
+add_test(NAME vpoly_intersection_vpoly_reflection
+          COMMAND volume_cb_vpoly_intersection_vpoly -tc=vpoly_intersection_reflection)
 
 add_executable (rounding_test rounding_test.cpp $<TARGET_OBJECTS:test_main>)
 add_test(NAME test_round_min_ellipsoid
