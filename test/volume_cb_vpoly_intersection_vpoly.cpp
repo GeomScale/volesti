@@ -111,6 +111,69 @@ void call_test_vpoly_sphere(){
     test_volume(P1, P2, 0.0119774, 0.0136065, 0.013812, 0.0119665, 0.0143023);
 }
 
+// The V-polytope [-a, a] x [-b, b].
+template <typename Vpolytope>
+Vpolytope rectangle(double const& a, double const& b)
+{
+    typename Vpolytope::MT V(4, 2);
+    V << -a, -b,
+         -a,  b,
+          a, -b,
+          a,  b;
+    return Vpolytope(2, V, Vpolytope::VT::Ones(4));
+}
+
+// Shoots a ray from the origin to the boundary of the intersection of P1 and P2
+// and checks which of the two it hits and the direction after the reflection.
+template <typename Vpolytope>
+void check_reflection(Vpolytope const& P1, Vpolytope const& P2,
+                      std::vector<double> direction,
+                      int const& expected_polytope,
+                      std::vector<double> const& expected_direction)
+{
+    typedef typename Vpolytope::PointType Point;
+    typedef BoostRandomNumberGenerator<boost::mt19937, double, 105> RNGType;
+    typedef IntersectionOfVpoly<Vpolytope, RNGType> VpIntVp;
+
+    VpIntVp P(P1, P2, 105);
+    Point p(2);
+    Point v(2, direction.begin(), direction.end());
+
+    std::pair<double, int> hit = P.line_positive_intersect(p, v);
+    CHECK(hit.second == expected_polytope);
+
+    p += hit.first * v;
+    P.compute_reflection(v, p, hit.second);
+    CHECK(v[0] == doctest::Approx(expected_direction[0]));
+    CHECK(v[1] == doctest::Approx(expected_direction[1]));
+}
+
+// The intersection of a tall and a wide rectangle is [-1, 1] x [-0.5, 0.5]: its
+// vertical edges belong to the tall one and its horizontal edges to the wide one.
+// A ray has to be reflected on the polytope it hits, whether first or second.
+template <typename NT>
+void call_test_reflection(){
+    typedef Cartesian<NT>    Kernel;
+    typedef typename Kernel::Point    Point;
+    typedef VPolytope<Point> Vpolytope;
+
+    std::cout << "--- Testing reflections in the intersection of two V-polytopes" << std::endl;
+    Vpolytope tall = rectangle<Vpolytope>(1.0, 3.0);
+    Vpolytope wide = rectangle<Vpolytope>(3.0, 0.5);
+
+    // hits the horizontal edge y = 0.5 of the wide rectangle
+    check_reflection(tall, wide, {0.6, 0.8}, 2, {0.6, -0.8});
+    check_reflection(wide, tall, {0.6, 0.8}, 1, {0.6, -0.8});
+
+    // hits the vertical edge x = 1 of the tall rectangle
+    check_reflection(tall, wide, {0.96, 0.28}, 1, {-0.96, 0.28});
+    check_reflection(wide, tall, {0.96, 0.28}, 2, {-0.96, 0.28});
+}
+
+TEST_CASE("vpoly_intersection_reflection") {
+    call_test_reflection<double>();
+}
+
 TEST_CASE("random_vpoly_sphere") {
     call_test_vpoly_sphere<double>();
 }

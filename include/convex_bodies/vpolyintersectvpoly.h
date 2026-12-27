@@ -428,7 +428,7 @@ public:
         if (facet == 1) {
             P1.compute_reflection (v, p, facet);
         } else {
-            P1.compute_reflection (v, p, facet);
+            P2.compute_reflection (v, p, facet);
         }
 
     }
