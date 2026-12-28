@@ -365,6 +365,8 @@ add_test(NAME volume_cb_vpolytope_simplex COMMAND volume_cb_vpolytope -tc=simple
 add_executable (volume_cb_zonotopes volume_cb_zonotopes.cpp $<TARGET_OBJECTS:test_main>)
 add_test(NAME volume_cb_zonotopes_uniform_zonotopes
           COMMAND volume_cb_zonotopes -tc=uniform_zonotopes)
+add_test(NAME volume_cb_zonotopes_exact_volume
+          COMMAND volume_cb_zonotopes -tc=exact_zonotope_volume)
 
 add_executable (volume_cb_vpoly_intersection_vpoly volume_cb_vpoly_intersection_vpoly.cpp $<TARGET_OBJECTS:test_main>)
 add_test(NAME volume_cb_vpoly_intersection_vpoly_random_vpoly_sphere
