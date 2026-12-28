@@ -60,8 +60,8 @@ void Sam_Unit(unsigned int dim,
 
                 x_rand = uidist(rng);
                 // Check if this integer is selected first time
-                if ( std::find(x_vec.begin(), x_vec.begin()+pointer, x_rand)
-                     == x_vec.begin()+pointer )
+                if ( std::find(x_vec.begin()+1, x_vec.begin()+pointer+1, x_rand)
+                     == x_vec.begin()+pointer+1 )
                 {
                     pointer++;
                     x_vec[pointer]=x_rand;
@@ -269,8 +269,8 @@ void Sam_arb_simplex(const Vpolytope &P, unsigned int num, PointList &points){
 
                 x_rand = uidist(rng);
                 // Check if this integer is selected first time
-                if ( std::find(x_vec.begin(), x_vec.begin()+pointer, x_rand)
-                     == x_vec.begin()+pointer )
+                if ( std::find(x_vec.begin()+1, x_vec.begin()+pointer+1, x_rand)
+                     == x_vec.begin()+pointer+1 )
                 {
                     pointer++;
                     x_vec[pointer]=x_rand;
