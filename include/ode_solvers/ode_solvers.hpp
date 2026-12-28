@@ -51,11 +51,11 @@
 #include "ode_solvers/oracle_functors.hpp"
 #include "ode_solvers/randomized_midpoint.hpp"
 #include "ode_solvers/generalized_leapfrog.hpp"
+#include "ode_solvers/integral_collocation.hpp"
 
 #ifndef DISABLE_NLP_ORACLES
 #include "ode_solvers/collocation.hpp"
 #include "ode_solvers/basis.hpp"
-#include "ode_solvers/integral_collocation.hpp"
 #endif
 
 #ifndef ODE_SOLVERS_ODE_SOLVERS_HPP

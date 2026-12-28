@@ -252,6 +252,8 @@ add_test(NAME ode_solvers_test_first_order
         COMMAND ode_solvers_test -tc=first_order)
 add_test(NAME ode_solvers_test_second_order
         COMMAND ode_solvers_test -tc=second_order)
+add_test(NAME ode_solvers_test_integral_collocation
+        COMMAND ode_solvers_test -tc=integral_collocation)
 
 add_executable (root_finders_test root_finders_test.cpp $<TARGET_OBJECTS:test_main>)
 add_test(NAME root_finders_test_root_finders
