@@ -60,15 +60,15 @@ Polytope generate_cube(const unsigned int& dim, const bool& Vpoly,typename Polyt
             while(k!=0){
                 int bit = k % 2;
                 if(bit == 0) {
-                    A(i,j) = -1.0;
+                    A(i,j) = -scale;
                 }else {
-                    A(i,j) = 1.0;
+                    A(i,j) = scale;
                 }
                 k = k >> 1;
                 ++j;
             }
             for(; j<dim; ++j) {
-                A(i,j) = -1.0;
+                A(i,j) = -scale;
             }
         }
     }
