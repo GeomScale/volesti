@@ -11,6 +11,7 @@
 #define ZONOTOPE_EXACT_VOL_H
 
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <string>
 
@@ -45,29 +46,23 @@ template <typename NT, typename Polytope>
 NT exact_zonotope_vol(const Polytope &ZP){
 
     typedef typename Polytope::MT 	MT;
-    typedef std::vector< std::vector<int> >::iterator  IntMatIt;
-    typedef std::vector<int>::iterator  IntIt;
 
-    int n = ZP.dimension(), col, k = ZP.num_of_generators();
-    MT V1 = ZP.get_mat().transpose(), SubV(n,n), V(n, 2*k);
-    V << V1, -V1;
+    int n = ZP.dimension(), k = ZP.num_of_generators();
+    MT V = ZP.get_mat().transpose(), SubV(n,n);
     NT vol = 0.0;
+    if (k < n) return vol;
 
-    std::vector< std::vector<int> > combs = comb(2*k, n);
-    IntMatIt iter_combs;
-    IntIt it;
-
-    iter_combs = combs.begin();
-    for ( ;  iter_combs!=combs.end(); ++iter_combs) {
-        it = (*iter_combs).begin();
-        col = 0;
-        // construct all the nxn submatrices
-        for ( ; it!=(*iter_combs).end(); ++it, ++col) {
-            SubV.col(col) = V.col(*it);
+    // vol = 2^n * sum of |det| over all n-subsets of the k generators
+    std::string bitmask(n, 1);
+    bitmask.resize(k, 0);
+    do {
+        for (int i = 0, col = 0; i < k; ++i) {
+            if (bitmask[i]) SubV.col(col++) = V.col(i);
         }
         vol += std::abs(SubV.determinant());
-    }
-    return vol;
+    } while (std::prev_permutation(bitmask.begin(), bitmask.end()));
+
+    return std::pow(NT(2), n) * vol;
 }
 
 template <typename NT>

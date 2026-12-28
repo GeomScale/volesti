@@ -152,6 +152,36 @@ void call_test_uniform_generator(){
 }
 
 
+template <typename NT>
+void call_test_exact_volume(){
+    typedef Cartesian<NT>    Kernel;
+    typedef typename Kernel::Point    Point;
+    typedef Zonotope<Point> zonotope;
+    typedef typename zonotope::MT MT;
+    typedef typename zonotope::VT VT;
+
+    MT V = MT::Identity(4, 4);
+    zonotope cube(4, V, VT::Ones(4));
+    CHECK(std::abs(exact_zonotope_vol<NT>(cube) - 16.0) < 1e-10);
+
+    MT H(3, 2);
+    H << 1, 0,
+         0, 1,
+         1, 1;
+    zonotope hexagon(2, H, VT::Ones(3));
+    CHECK(std::abs(exact_zonotope_vol<NT>(hexagon) - 12.0) < 1e-10);
+
+    MT S(2, 3);
+    S << 1, 0, 0,
+         0, 1, 0;
+    zonotope flat(3, S, VT::Ones(2));
+    CHECK(exact_zonotope_vol<NT>(flat) == 0.0);
+}
+
+TEST_CASE("exact_zonotope_volume") {
+    call_test_exact_volume<double>();
+}
+
 TEST_CASE("uniform_zonotopes") {
     call_test_uniform_generator<double>();
     //call_test_cube_float<float>();
