@@ -455,6 +455,69 @@ TEST_CASE("first_order") { call_test_first_order<double>(); }
 
 TEST_CASE("second_order") { call_test_second_order<double>(); }
 
+// dx / dt = 3 t^2, to check the time passed to the oracle
+template <typename Point> struct TimeOnlyFunctor {
+  typedef typename Point::FT NT;
+  Point operator()(unsigned int const &, std::vector<Point> const &xs,
+                   NT const &t) const {
+    return (3 * t * t) * Point::all_ones(xs[0].dimension());
+  }
+};
+
+template <typename NT> void call_test_integral_collocation() {
+  typedef typename Cartesian<NT>::Point Point;
+  typedef std::vector<Point> pts;
+  typedef HPolytope<Point> Hpolytope;
+  typedef std::vector<Hpolytope *> bounds;
+  typedef IsotropicQuadraticFunctor::GradientFunctor<Point> func;
+  typedef IsotropicQuadraticFunctor::parameters<NT> func_params;
+  typedef IntegralCollocationODESolver<Point, NT, Hpolytope, func> Solver;
+
+  unsigned int dim = 3;
+  Point zero(dim), ones = Point::all_ones(dim);
+  NT eta = 0.1;
+
+  for (unsigned int order = 4; order <= 10; order++) {
+    CAPTURE(order);
+
+    // d^2x / dt^2 = -x with x(0) = 0 and x'(0) = 1, so x(t) = sin(t)
+    func_params params_second(NT(1), 2);
+    Solver oscillator(0, eta, pts{zero, ones}, func(params_second),
+                      bounds{NULL, NULL}, order);
+    NT max_error = 0;
+    for (int k = 1; k <= 100; k++) {
+      oscillator.step();
+      for (unsigned int j = 0; j < dim; j++) {
+        max_error = std::max(max_error,
+            std::abs(oscillator.xs[0][j] - std::sin(k * eta)));
+        max_error = std::max(max_error,
+            std::abs(oscillator.xs[1][j] - std::cos(k * eta)));
+      }
+    }
+    CHECK(max_error < 1e-6);
+
+    // dx / dt = -x with x(0) = 1, so x(t) = exp(-t)
+    func_params params_first(NT(1), 1);
+    Solver decay(0, eta, pts{ones}, func(params_first), bounds{NULL}, order);
+    decay.steps(10);
+    CHECK(std::abs(decay.xs[0][0] - std::exp(NT(-1))) < 1e-6);
+
+    // dx / dt = 3 t^2 with x(1) = 1, so x(t) = t^3
+    IntegralCollocationODESolver<Point, NT, Hpolytope, TimeOnlyFunctor<Point>>
+        cubic(1, eta, pts{ones}, TimeOnlyFunctor<Point>(), bounds{NULL}, order);
+    cubic.steps(10);
+    CHECK(std::abs(cubic.xs[0][0] - NT(8)) < 1e-10);
+  }
+
+  // The fixed point iteration diverges for this step size
+  func_params params_stiff(NT(1000), 1);
+  Solver diverging(0, NT(1), pts{ones}, func(params_stiff), bounds{NULL}, 4);
+  diverging.step();
+  CHECK(std::isnan(diverging.xs[0][0]));
+}
+
+TEST_CASE("integral_collocation") { call_test_integral_collocation<double>(); }
+
 #ifndef DISABLE_NLP_ORACLES
 
 template <typename NT> void test_collocation() {
@@ -484,31 +547,6 @@ template <typename NT> void test_collocation() {
   CollocationODESolver<Point, NT, Hpolytope, bfunc, func> c_solver =
       CollocationODESolver<Point, NT, Hpolytope, bfunc, func>(
           0, 1.0, pts{x0}, F, bounds{NULL}, cs, phi, grad_phi);
-
-  check_norm(c_solver, 1000, NT(0));
-}
-
-template <typename NT> void test_integral_collocation() {
-  typedef Cartesian<NT> Kernel;
-  typedef typename Kernel::Point Point;
-  typedef std::vector<Point> pts;
-
-  typedef std::vector<NT> coeffs;
-
-  typedef HPolytope<Point> Hpolytope;
-  typedef std::vector<Hpolytope *> bounds;
-  typedef IsotropicQuadraticFunctor::GradientFunctor<Point> func;
-  typedef IsotropicQuadraticFunctor::parameters<NT> func_params;
-  func_params params;
-  params.order = 1;
-  params.alpha = 1;
-  func F(params);
-  unsigned int dim = 3;
-
-  Point x0 = Point::all_ones(dim);
-  IntegralCollocationODESolver<Point, NT, Hpolytope, func> c_solver =
-      IntegralCollocationODESolver<Point, NT, Hpolytope, func>(
-          0, 0.01, pts{x0}, F, bounds{NULL}, 8);
 
   check_norm(c_solver, 1000, NT(0));
 }
@@ -580,7 +618,6 @@ template <typename NT> void call_test_collocation() {
   std::cout << "--- Testing solution to dx / dt = -x w/ collocation"
             << std::endl;
   test_collocation<NT>();
-  test_integral_collocation<NT>();
 
   std::cout << "--- Testing solution to dx / dt = x in [-1, 1] w/ collocation"
             << std::endl;

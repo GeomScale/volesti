@@ -17,12 +17,10 @@
 #ifndef ODE_SOLVERS_INTEGRAL_COLLOCATION_HPP
 #define ODE_SOLVERS_INTEGRAL_COLLOCATION_HPP
 
-#include "nlp_oracles/nlp_hpolyoracles.hpp"
-#include "nlp_oracles/nlp_vpolyoracles.hpp"
-#include "boost/numeric/ublas/vector.hpp"
-#include "boost/numeric/ublas/io.hpp"
-#include "boost/math/special_functions/chebyshev.hpp"
-#include "boost/math/special_functions/chebyshev_transform.hpp"
+#include <cmath>
+#include <iostream>
+#include <limits>
+#include <vector>
 
 template <
     typename Point,
@@ -44,14 +42,15 @@ struct IntegralCollocationODESolver {
 
   typedef std::vector<Polytope*> bounds;
   typedef std::vector<NT> coeffs;
-  typedef boost::numeric::ublas::vector<NT> boost_vector;
-  typedef boost::math::chebyshev_transform<NT> chebyshev_transform_boost;
 
   unsigned int dim;
 
   NT eta;
-  NT t, t_prev, dt, temp_node, a, b;
-  const NT tol = 1e-6;
+  NT t, t_prev, dt;
+
+  // Stopping rule of the fixed point iteration
+  const NT tol = 1e-10;
+  const unsigned int max_iterations = 100;
 
   // Function oracles x'(t) = F(x, t)
   func F;
@@ -64,13 +63,14 @@ struct IntegralCollocationODESolver {
   // Temporal coefficients
   coeffs cs;
 
-  VT Ar, Av, X_op, nodes;
+  // nodes: collocation nodes c_j in [0, 1], as fractions of the step
+  // A_phi(i, j): integral of the i-th Lagrange basis polynomial over [0, c_j]
+  // b_phi(i): integral of the i-th Lagrange basis polynomial over [0, 1]
+  VT Ar, Av, X_op, nodes, b_phi;
 
   MT A_phi, X0, X, X_prev, F_op;
 
   unsigned int _order;
-
-  LagrangePolynomial<NT, VT> lagrange_poly;
 
   int prev_facet = -1;
   Point prev_point;
@@ -87,37 +87,45 @@ struct IntegralCollocationODESolver {
     return _order;
   }
 
+  // Integral of the Chebyshev polynomial T_k over [-1, z]
+  static NT integrate_chebyshev(unsigned int k, NT z) {
+    if (k == 0) return z + NT(1);
+    if (k == 1) return (z * z - NT(1)) / NT(2);
+
+    NT theta = std::acos(z);
+    NT kk = NT(k);
+    NT sign = (k % 2 == 0) ? NT(1) : NT(-1);
+    return std::cos((kk + 1) * theta) / (2 * (kk + 1))
+         - std::cos((kk - 1) * theta) / (2 * (kk - 1))
+         - sign / (kk * kk - 1);
+  }
+
+  // Integral of the i-th Lagrange basis polynomial over [0, (1 + z) / 2].
+  // On the Chebyshev nodes z_i = cos(theta_i) the basis polynomials are
+  // l_i(z) = (1 + 2 * sum_{k=1}^{n-1} cos(k * theta_i) * T_k(z)) / n
+  NT integrate_basis(unsigned int i, NT z) const {
+    NT theta_i = (i + 0.5) * M_PI / order();
+    NT sum = integrate_chebyshev(0, z);
+    for (unsigned int k = 1; k < order(); k++) {
+      sum += 2 * std::cos(k * theta_i) * integrate_chebyshev(k, z);
+    }
+    // The factor 1/2 maps [-1, 1] to [0, 1]
+    return sum / (2 * order());
+  }
+
   void initialize_matrices() {
 
     A_phi.resize(order(), order());
+    b_phi.resize(order());
     nodes.resize(order());
 
-    std::vector<NT> temp;
-
     for (unsigned int j = 0; j < order(); j++) {
-      nodes(j) = cos((j+0.5) * M_PI / order());
-    }
-
-    lagrange_poly.set_nodes(nodes);
-
-    // Calculate integrals of basis functions based on the Discrete Chebyshev Transform
-    for (unsigned int i = 0; i < order(); i++) {
-
-      lagrange_poly.set_basis((int) i);
-
-      for (unsigned int j = 0; j <= i; j++) {
-        if (nodes(j) < NT(0)) {
-          a = nodes(j);
-          b = NT(0);
-        } else {
-          a = NT(0);
-          b = nodes(j);
-        }
-
-        chebyshev_transform_boost transform(lagrange_poly, a, b);
-        A_phi(i, j) =  NT(transform.integrate());
-        A_phi(j, i) = A_phi(i, j);
+      NT z = std::cos((j + 0.5) * M_PI / order());
+      nodes(j) = (1 + z) / 2;
+      for (unsigned int i = 0; i < order(); i++) {
+        A_phi(i, j) = integrate_basis(i, z);
       }
+      b_phi(j) = integrate_basis(j, NT(1));
     }
 
     #ifdef VOLESTI_DEBUG
@@ -131,8 +139,6 @@ struct IntegralCollocationODESolver {
     X_op.resize(xs.size() * dim);
 
     F_op.resize(xs.size() * dim, order());
-
-    lagrange_poly.set_basis(-1);
   }
 
   void initialize_fixed_point() {
@@ -149,13 +155,13 @@ struct IntegralCollocationODESolver {
     xs_prev = xs;
     initialize_fixed_point();
 
-    std::vector<chebyshev_transform_boost> transforms;
-
     X = X0;
-    X_prev = 100 * X0;
-    NT err;
+    bool converged = false;
 
-    do {
+    // Solve X = X0 + eta * F(X) * A_phi
+    for (unsigned int iter = 0; iter < max_iterations && !converged; iter++) {
+      X_prev = X;
+
       for (unsigned int ord = 0; ord < order(); ord++) {
         for (unsigned int i = 0; i < xs.size(); i++) {
           for (unsigned int j = i * dim; j < (i + 1) * dim; j++) {
@@ -164,44 +170,30 @@ struct IntegralCollocationODESolver {
         }
 
         for (unsigned int i = 0; i < xs.size(); i++) {
-          // std::cout << "pre y" << std::endl;
-          temp_node = nodes(ord) * eta;
-          y = F(i, X_temp, temp_node);
+          y = F(i, X_temp, t + nodes(ord) * eta);
 
-          for (int j = i * dim; j < (i + 1) * dim; j++) {
+          for (unsigned int j = i * dim; j < (i + 1) * dim; j++) {
             F_op(j, ord) = y[j % dim];
           }
-
         }
       }
 
-      X = X0 + F_op * A_phi;
+      X = X0 + eta * F_op * A_phi;
 
-      X_prev = X;
-
-      err = sqrt((X - X_prev).squaredNorm());
-
-    } while (err > 1e-10);
-
-    X_op = X0.col(0);
-
-    unsigned int max_transform_coeffs_length = 0;
-
-
-    for (unsigned int i = 0; i < xs.size(); i++) {
-      for (unsigned int j = i * dim; j < (i + 1) * dim; j++) {
-        lagrange_poly.set_coeffs(F_op.row(j).transpose());
-        chebyshev_transform_boost transform(lagrange_poly, 0, eta, 1e-5, 5);
-        transforms.push_back(transform);
-        // Keep max transform length for zero-padding
-        if (max_transform_coeffs_length < transform.coefficients().size()) {
-          max_transform_coeffs_length = transform.coefficients().size();
-        }
-
-        X_op(j) += NT(transform.integrate());
-      }
+      NT err = (X - X_prev).norm();
+      if (!std::isfinite(err)) break;
+      converged = err <= tol * (1 + X.norm());
     }
 
+    t += eta;
+
+    if (converged) {
+      X_op = X0.col(0) + eta * F_op * b_phi;
+    } else {
+      // The step is too large for the fixed point iteration. Return NaN
+      // instead of a wrong state, as ImplicitMidpointODESolver does
+      X_op.setConstant(std::numeric_limits<NT>::quiet_NaN());
+    }
 
     for (unsigned int i = 0; i < xs.size(); i++) {
       if (Ks[i] == NULL) {
@@ -222,7 +214,7 @@ struct IntegralCollocationODESolver {
         // std::vector<NT> temp_coeffs;
 
         // 4. Invoke chebyshev transform coefficients
-        // Precomputed from the final step of the fixed point iterator
+        // where transforms[j] is the chebyshev transform of F_op.row(j)
         // for (unsigned int j = i * dim; j < (i + 1) * dim; j++) {
         //   temp_coeffs = transforms[j].coefficients();
         //   for (unsigned int k = 0; k < temp_coeffs.size(); k++) {

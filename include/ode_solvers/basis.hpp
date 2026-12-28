@@ -129,47 +129,6 @@ struct RationalFunctionBasis {
 
 };
 
-template <typename NT, typename VT>
-struct LagrangePolynomial {
-
-  VT coeffs;
-  VT nodes;
-  int basis = -1;
-
-  LagrangePolynomial() {}
-
-  int order() const {
-    return nodes.rows();
-  }
-
-  void set_nodes(VT nodes_) {
-    nodes = nodes_;
-  }
-
-  void set_basis(int basis_) {
-    basis = basis_;
-  }
-
-  void set_coeffs(VT coeffs_) {
-    coeffs = coeffs_;
-  }
-
-  NT operator() (NT t) const {
-
-    int j = (int) round((order() * acos(t)) / M_PI - 0.5);
-    NT temp = cos((j+0.5) * M_PI / order());
-
-    if (abs(temp - nodes(j)) < 1e-6) {
-      if (basis == -1) return coeffs(j);
-      else return NT(1);
-    } else {
-      throw true;
-      return NT(-1);
-    }
-
-  }
-};
-
 template <typename T>
 void degree_doubling_chebyshev(std::vector<T> &coeffs,
   std::vector<T> &result) {
