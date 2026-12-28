@@ -9,6 +9,8 @@
 // Licensed under GNU LGPL.3, see LICENCE file
 
 #include "doctest.h"
+#include <sstream>
+#include <string>
 #include <fstream>
 #include <iostream>
 
@@ -181,4 +183,21 @@ TEST_CASE("reflection") {
 
 TEST_CASE("vec_mult") {
     call_test_vec_mult<double>();
+}
+
+Poset read_poset(const std::string &text) {
+    std::istringstream input(text);
+    return read_poset_from_file(input);
+}
+
+TEST_CASE("read_poset") {
+    CHECK(read_poset("4\n0 1\n0 2\n").num_relations() == 2);
+    CHECK(read_poset("4\r\n0 1\r\n\r\n0 2\r\n").num_relations() == 2);
+    CHECK(read_poset("4\n0 1\n0 2\n\n   \n").num_relations() == 2);  // trailing blank lines
+
+    CHECK_THROWS(read_poset("4\n0 1\n0,2\n1 3\n"));
+    CHECK_THROWS(read_poset("4\n0 1\n3\n"));
+    CHECK_THROWS(read_poset("4\n0 1 0 2\n"));
+    CHECK_THROWS(read_poset("4 0 1\n0 2\n"));
+    CHECK_THROWS(read_poset("4abc\n0 1\n"));
 }

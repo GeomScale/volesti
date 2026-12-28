@@ -9,6 +9,7 @@
 #define MISC_H
 
 #include <iostream>
+#include <string>
 #include <vector>
 #include <fstream>
 #include <sstream>
@@ -213,22 +214,36 @@ std::pair<Point, NT> read_inner_ball(std::istream &is) {
         i.e i_th element is less than or equal to the j_th element
 */
 Poset read_poset_from_file(std::istream &data_file) {
-    typedef typename Poset::RT RT;
     typedef typename Poset::RV RV;
 
-    // read number of elements
+    // read number of elements; nothing else may follow it on that line
     unsigned int n;
-    data_file >> n;
+    std::string line, extra;
+    if (!(data_file >> n)) {
+        throw "invalid input in poset file";
+    }
+    std::getline(data_file, line);
+    if (std::istringstream(line) >> extra) {
+        throw "invalid input in poset file";
+    }
 
-    // read relations line by line
-    RT curr_relation;
+    // read one relation per line
     RV relations;
-    while(data_file >> curr_relation.first >> curr_relation.second)
-        relations.push_back(curr_relation);
+    while (std::getline(data_file, line)) {
+        std::istringstream iss(line);
+        if ((iss >> std::ws).eof()) {
+            continue;
+        }
+
+        unsigned int a, b;
+        if (!(iss >> a >> b) || (iss >> extra)) {
+            throw "invalid input in poset file";
+        }
+        relations.push_back(std::make_pair(a, b));
+    }
 
     return Poset(n, relations);
 }
-
 
 // read a poset given as an adjacency matrix
 std::pair<bool, Poset> read_poset_from_file_adj_matrix(std::istream &in) {
