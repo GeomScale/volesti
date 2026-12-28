@@ -294,6 +294,11 @@ add_test(NAME billiard_ball_intersection_cb_exact
 add_test(NAME billiard_ball_intersection_sob_exact
   COMMAND billiard_ball_intersection_test -tc=sob_abw_exact)
 
+add_executable (simplex_samplers_test simplex_samplers_test.cpp $<TARGET_OBJECTS:test_main>)
+add_test(NAME simplex_samplers_sam_unit_repeated_draw COMMAND simplex_samplers_test -tc=sam_unit_repeated_draw)
+add_test(NAME simplex_samplers_sam_arb_simplex_repeated_draw COMMAND simplex_samplers_test -tc=sam_arb_simplex_repeated_draw)
+add_test(NAME simplex_samplers_sam_unit_random COMMAND simplex_samplers_test -tc=sam_unit_random)
+
 add_executable (hpolytope_edge_cases_test hpolytope_edge_cases_test.cpp $<TARGET_OBJECTS:test_main>)
 add_test(NAME hpolytope_edge_cases_zero_rows COMMAND hpolytope_edge_cases_test -tc=zero_rows)
 add_test(NAME hpolytope_edge_cases_inner_ball_failure COMMAND hpolytope_edge_cases_test -tc=inner_ball_failure)
@@ -557,6 +562,7 @@ TARGET_LINK_LIBRARIES(crhmc_sampling_test highs::highs ${IFOPT} ${IFOPT_IPOPT} $
 TARGET_LINK_LIBRARIES(order_polytope highs::highs coverage_config)
 TARGET_LINK_LIBRARIES(matrix_sampling_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(test_internal_points highs::highs ${MKL_LINK} coverage_config)
+TARGET_LINK_LIBRARIES(simplex_samplers_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(hpolytope_edge_cases_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(hpolytope_edge_cases_test_no_highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(interrupt_hook_test highs::highs ${MKL_LINK} coverage_config)
