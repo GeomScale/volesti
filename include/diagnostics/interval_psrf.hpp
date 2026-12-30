@@ -43,7 +43,8 @@ VT interval_psrf(MT const& samples, NT alpha = 0.05)
         std::sort(temp_col.begin(), temp_col.end());
         sorted_samples = Eigen::Map<VT>(&temp_col[0], temp_col.size());
 
-        int n1 = N * (alpha / NT(2)), n2 = N - N * (alpha / NT(2));
+        // Mirror the lower index to discard the same number of samples from each tail.
+        int n1 = N * (alpha / NT(2)), n2 = N - 1 - n1;
 
         NT len_total_sequence_interval = sorted_samples(n2) - sorted_samples(n1);
 
@@ -61,10 +62,10 @@ VT interval_psrf(MT const& samples, NT alpha = 0.05)
         std::sort(temp_col.begin(), temp_col.end());
         sorted_subsamples2 = Eigen::Map<VT>(&temp_col[0], temp_col.size());
 
-        n1 = N1 * (alpha / NT(2)), n2 = N1 - N1 * (alpha / NT(2));
+        n1 = N1 * (alpha / NT(2)), n2 = N1 - 1 - n1;
         NT len_sequence_interval1 = sorted_subsamples1(n2) - sorted_subsamples1(n1);
 
-        n1 = N2 * (alpha / NT(2)), n2 = N2 - N2 * (alpha / NT(2));
+        n1 = N2 * (alpha / NT(2)), n2 = N2 - 1 - n1;
         NT len_sequence_interval2 = sorted_subsamples2(n2) - sorted_subsamples2(n1);
 
         NT R = (len_total_sequence_interval) /
