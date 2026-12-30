@@ -58,6 +58,10 @@ int main(int argc, char* argv[])
 
     // Walk parameters adjustments
     const unsigned true_dim = P.dimension();
+    if (true_dim < 2) {
+        std::cerr << "scaling_ratio_boundary_test requires a polytope of dimension at least 2.\n";
+        return 1;
+    }
     unsigned walk_len, n_samples, burn_in_iters;
 
     int mode = (shape == "cube" || shape == "simplex") ? 0
