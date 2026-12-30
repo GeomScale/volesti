@@ -427,6 +427,39 @@ TEST_CASE("round_max_ellipsoid_sparse") {
     call_test_max_ellipsoid_sparse<double>();
 }
 
+TEST_CASE("round_max_ellipsoid_2d") {
+    typedef Cartesian<double> Kernel;
+    typedef Kernel::Point Point;
+    typedef HPolytope<Point> Hpolytope;
+    typedef Hpolytope::MT MT;
+    typedef Hpolytope::VT VT;
+
+    MT Ab(5, 3);
+    Ab << -1, 0, 1,
+           0, -1, 1,
+           1, -1, 8,
+          -1, 1, 8,
+           1, 1, 50;
+    MT A = Ab.block(0, 0, 5, 2);
+    VT b = Ab.col(2);
+    Hpolytope P(2, A, b);
+    Point q(2);
+
+    EllipsoidParams<double> params;
+    std::tuple<MT, VT, double> result;
+    REQUIRE_NOTHROW(result = compute_inscribed_ellipsoid<MT, EllipsoidType::MAX_ELLIPSOID>(
+        P.get_mat(), P.get_vec(), q.getCoefficients(), params));
+    CHECK(std::get<0>(result).allFinite());
+    CHECK(std::get<1>(result).allFinite());
+    CHECK(std::get<2>(result) != 0);
+
+    std::tuple<MT, VT, double> rounding;
+    REQUIRE_NOTHROW(rounding = inscribed_ellipsoid_rounding<MT, VT, double>(P, q, 1));
+    CHECK(std::get<0>(rounding).allFinite());
+    CHECK(std::get<1>(rounding).allFinite());
+    CHECK(std::get<2>(rounding) > 0);
+}
+
 TEST_CASE("round_log_barrier_test") {
     call_test_log_barrier<double>();
 }
