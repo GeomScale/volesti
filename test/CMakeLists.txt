@@ -430,6 +430,7 @@ add_test(NAME order_polytope_basics COMMAND order_polytope -tc=basics)
 add_test(NAME order_polytope_line_intersect COMMAND order_polytope -tc=line_intersect)
 add_test(NAME order_polytope_reflection COMMAND order_polytope -tc=reflection)
 add_test(NAME order_polytope_vec_mult COMMAND order_polytope -tc=vec_mult)
+add_test(NAME order_polytope_read_poset COMMAND order_polytope -tc=read_poset)
 
 add_executable (matrix_sampling_test sampling_correlation_matrices_test.cpp $<TARGET_OBJECTS:test_main>)
 add_test(NAME test_corre_spectra_classes COMMAND matrix_sampling_test -tc=corre_spectra)
