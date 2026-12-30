@@ -22,7 +22,7 @@ struct LeapfrogODESolver {
   struct update_parameters
 {
         update_parameters()
-                :   facet_prev(0), hit_ball(false), inner_vi_ak(0.0), ball_inner_norm(0.0)
+                :   facet_prev(-1), hit_ball(false), inner_vi_ak(0.0), ball_inner_norm(0.0)
         {}
         int facet_prev;
         bool hit_ball;
@@ -132,6 +132,7 @@ struct LeapfrogODESolver {
         if (k == 0 && !accepted) {
           Ar[x_index] = Ks[x_index]->get_mat() * xs_prev[x_index].getCoefficients();
           lambda_prev[x_index] = 0.0;
+          _update_parameters.facet_prev = -1;
           Ks[x_index]->resetFlags();
         }
 
@@ -172,6 +173,7 @@ struct LeapfrogODESolver {
             num_reflections++;
           }
         }
+        _update_parameters.facet_prev = -1;
       }
 
       // tilde v <- v + eta / 2 F(tilde x)
