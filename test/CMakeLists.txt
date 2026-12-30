@@ -375,6 +375,8 @@ add_test(NAME test_round_min_ellipsoid
           COMMAND rounding_test -tc=round_min_ellipsoid)
 add_test(NAME test_round_max_ellipsoid
           COMMAND rounding_test -tc=round_max_ellipsoid)
+add_test(NAME test_round_max_ellipsoid_2d
+          COMMAND rounding_test -tc=round_max_ellipsoid_2d)
 add_test(NAME test_round_svd
           COMMAND rounding_test -tc=round_svd)
 add_test(NAME test_round_log_barrier_test

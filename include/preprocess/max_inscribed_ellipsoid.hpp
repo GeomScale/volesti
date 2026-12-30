@@ -127,16 +127,21 @@ std::tuple<MT_dense, VT, bool> max_inscribed_ellipsoid(MT A, VT b, VT const& x0,
         if (i % 10 == 0) {
             
             NT rel, Rel;
-            
+            bool eigs_success = false;
+
             // computing eigenvalues of E2
-            auto op = get_mat_prod_op<NT>(E2);
-            auto eigs = get_eigs_solver<NT>(op, n);
-            eigs->init();
-            int nconv = eigs->compute(Spectra::SortRule::BothEnds);
-            if (eigs->info() == Spectra::CompInfo::Successful) {
-                Rel = 1.0 / eigs->eigenvalues().coeff(1);
-                rel = 1.0 / eigs->eigenvalues().coeff(0);
-            } else {
+            if (n > 2) {
+                auto op = get_mat_prod_op<NT>(E2);
+                auto eigs = get_eigs_solver<NT>(op, n);
+                eigs->init();
+                eigs->compute(Spectra::SortRule::BothEnds);
+                if (eigs->info() == Spectra::CompInfo::Successful) {
+                    Rel = 1.0 / eigs->eigenvalues().coeff(1);
+                    rel = 1.0 / eigs->eigenvalues().coeff(0);
+                    eigs_success = true;
+                }
+            }
+            if (!eigs_success) {
                 Eigen::SelfAdjointEigenSolver<MT> eigensolver(E2); // E2 is positive definite matrix
                 if (eigensolver.info() == Eigen::ComputationInfo::Success) {
                     Rel = 1.0 / eigensolver.eigenvalues().coeff(0);
@@ -206,7 +211,7 @@ std::tuple<MT_dense, VT, bool> max_inscribed_ellipsoid(MT A, VT b, VT const& x0,
 
         R23 = R2 - R3Dy;
         ATP_A.noalias() = ATP * A;
-        ATP_A.diagonal() += ones_m * reg;
+        ATP_A.diagonal().array() += reg;
         dx = ATP_A.lu().solve(R1 + ATP * R23); // predictor step
 
         // corrector and combined step & length
