@@ -10,12 +10,17 @@
 #ifndef RANDOM_WALKS_UNIFORM_BALL_WALK_HPP
 #define RANDOM_WALKS_UNIFORM_BALL_WALK_HPP
 
+#include <cmath>
+#include <stdexcept>
+
 #include "misc/interrupt.hpp"
 #include "sampling/sphere.hpp"
 
 #include "generators/boost_random_number_generator.hpp"
 
-// Ball walk with uniform target distribution
+// Ball walk with uniform target distribution.
+// The walk assumes a polytope of positive dimension with a computed, strictly
+// positive inner ball radius, and a strictly positive finite step size.
 
 struct BallWalk
 {
@@ -59,15 +64,27 @@ struct BallWalk
         Walk(GenericPolytope& P, Point const& /*p*/,
              RandomNumberGenerator& /*rng*/, parameters const& params)
         {
-            _delta = params.set_delta ? params.m_L
-                                      : compute_delta(P);
+            if (params.set_delta)
+            {
+                if (!(params.m_L > 0) || !std::isfinite(params.m_L))
+                    throw std::invalid_argument("BallWalk step size must be positive and finite");
+                _delta = NT(params.m_L);
+            }
+            else
+            {
+                _delta = compute_delta(P);
+            }
         }
 
         template <typename GenericPolytope>
         static inline NT compute_delta(GenericPolytope& P)
         {
-            //return ((P.InnerBall()).second * NT(4)) / NT(P.dimension());
-            return (NT(4) * (P.InnerBall()).second) / std::sqrt(NT(P.dimension()));
+            if (P.dimension() == 0)
+                throw std::invalid_argument("BallWalk requires a polytope of positive dimension");
+            NT radius = (P.InnerBall()).second;
+            if (!(radius > NT(0)) || !std::isfinite(radius))
+                throw std::invalid_argument("BallWalk requires a strictly positive inner ball radius");
+            return (NT(4) * radius) / std::sqrt(NT(P.dimension()));
         }
 
         template<typename BallPolytope>
@@ -89,11 +106,13 @@ struct BallWalk
 
         inline void update_delta(NT delta)
         {
+            if (!(delta > NT(0)) || !std::isfinite(delta))
+                throw std::invalid_argument("BallWalk step size must be positive and finite");
             _delta = delta;
         }
 
     private:
-        double _delta;
+        NT _delta;
     };
 };
 
