@@ -227,6 +227,7 @@ add_test(NAME test_ghmc COMMAND sampling_test -tc=ghmc)
 add_test(NAME test_gabw COMMAND sampling_test -tc=gabw)
 add_test(NAME test_exponential_hmc COMMAND sampling_test -tc=exponential_hmc)
 add_test(NAME test_sparse COMMAND sampling_test -tc=sparse)
+add_test(NAME test_ball_walk_starting_point COMMAND sampling_test -tc=ball_walk_starting_point)
 
 add_executable (gaussian_far_from_mode_test gaussian_far_from_mode_test.cpp $<TARGET_OBJECTS:test_main>)
 add_test(NAME test_truncated_gaussian COMMAND gaussian_far_from_mode_test -tc=truncated_gaussian)

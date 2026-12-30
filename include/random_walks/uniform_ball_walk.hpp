@@ -10,6 +10,9 @@
 #ifndef RANDOM_WALKS_UNIFORM_BALL_WALK_HPP
 #define RANDOM_WALKS_UNIFORM_BALL_WALK_HPP
 
+#include <type_traits>
+#include <utility>
+
 #include "misc/interrupt.hpp"
 #include "sampling/sphere.hpp"
 
@@ -19,6 +22,13 @@
 
 struct BallWalk
 {
+    template <typename T, typename = void>
+    struct HasComputeInnerBall : std::false_type {};
+
+    template <typename T>
+    struct HasComputeInnerBall<T, std::void_t<decltype(std::declval<T&>().ComputeInnerBall())>>
+            : std::true_type {};
+
     BallWalk(double L)
         :   param(L, true)
     {}
@@ -66,8 +76,16 @@ struct BallWalk
         template <typename GenericPolytope>
         static inline NT compute_delta(GenericPolytope& P)
         {
+            NT radius = (P.InnerBall()).second;
+            if (!(radius > NT(0)))
+            {
+                if constexpr (HasComputeInnerBall<GenericPolytope>::value)
+                {
+                    radius = (P.ComputeInnerBall()).second;
+                }
+            }
             //return ((P.InnerBall()).second * NT(4)) / NT(P.dimension());
-            return (NT(4) * (P.InnerBall()).second) / std::sqrt(NT(P.dimension()));
+            return (NT(4) * radius) / std::sqrt(NT(P.dimension()));
         }
 
         template<typename BallPolytope>
