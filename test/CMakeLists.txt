@@ -238,6 +238,12 @@ set_tests_properties(test_truncated_gaussian test_gaussian_far_hit_and_run
                      test_gaussian_far_ball_walk test_gaussian_far_exact_hmc
                      PROPERTIES TIMEOUT 120)
 
+add_executable (gaussian_ball_walk_test gaussian_ball_walk_test.cpp $<TARGET_OBJECTS:test_main>)
+add_test(NAME test_gaussian_ball_walk_validation
+          COMMAND gaussian_ball_walk_test -tc=gaussian_ball_walk_validation)
+add_test(NAME test_gaussian_ball_walk_sampling
+          COMMAND gaussian_ball_walk_test -tc=gaussian_ball_walk_sampling)
+
 add_executable (shake_and_bake_test shake_and_bake_test.cpp $<TARGET_OBJECTS:test_main>)
 add_test(NAME test_shake_and_bake COMMAND shake_and_bake_test -tc=shake_and_bake)
 
@@ -538,6 +544,7 @@ TARGET_LINK_LIBRARIES(rounding_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(mcmc_diagnostics_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(sampling_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(gaussian_far_from_mode_test highs::highs coverage_config)
+TARGET_LINK_LIBRARIES(gaussian_ball_walk_test highs::highs coverage_config)
 TARGET_LINK_LIBRARIES(billiard_shake_and_bake_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(shake_and_bake_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(mmcs_test highs::highs ${MKL_LINK} coverage_config)
