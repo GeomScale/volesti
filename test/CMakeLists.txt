@@ -431,6 +431,11 @@ add_test(NAME order_polytope_line_intersect COMMAND order_polytope -tc=line_inte
 add_test(NAME order_polytope_reflection COMMAND order_polytope -tc=reflection)
 add_test(NAME order_polytope_vec_mult COMMAND order_polytope -tc=vec_mult)
 
+add_executable (random_polytope_seed_test random_polytope_seed_test.cpp $<TARGET_OBJECTS:test_main>)
+add_test(NAME random_hpoly_seed COMMAND random_polytope_seed_test -tc=random_hpoly_seed)
+add_test(NAME skinny_random_hpoly_seed COMMAND random_polytope_seed_test -tc=skinny_random_hpoly_seed)
+add_test(NAME random_orderpoly_seed COMMAND random_polytope_seed_test -tc=random_orderpoly_seed)
+
 add_executable (matrix_sampling_test sampling_correlation_matrices_test.cpp $<TARGET_OBJECTS:test_main>)
 add_test(NAME test_corre_spectra_classes COMMAND matrix_sampling_test -tc=corre_spectra)
 add_test(NAME test_new_ball_uniform COMMAND matrix_sampling_test -tc=new_ball_uniform)
@@ -555,6 +560,7 @@ TARGET_LINK_LIBRARIES(crhmc_polytope_preparation_test highs::highs ${PTHREAD} ${
 TARGET_LINK_LIBRARIES(logconcave_sampling_test highs::highs ${IFOPT} ${IFOPT_IPOPT} ${PTHREAD} ${GMP} ${MPSOLVE} ${FFTW3} ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(crhmc_sampling_test highs::highs ${IFOPT} ${IFOPT_IPOPT} ${PTHREAD} ${GMP} ${MPSOLVE} ${FFTW3} ${MKL_LINK} QD_LIB coverage_config)
 TARGET_LINK_LIBRARIES(order_polytope highs::highs coverage_config)
+TARGET_LINK_LIBRARIES(random_polytope_seed_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(matrix_sampling_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(test_internal_points highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(hpolytope_edge_cases_test highs::highs ${MKL_LINK} coverage_config)

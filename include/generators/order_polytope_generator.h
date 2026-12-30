@@ -95,7 +95,7 @@ Polytope generate_cube_orderpoly(unsigned int dim) {
 /// @tparam Polytope Type of returned polytope
 /// @tparam RNGType RNGType Type
 template <class Polytope, typename NT>
-Polytope random_orderpoly(unsigned int dim, unsigned int m, int seed = std::numeric_limits<int>::signaling_NaN()) {
+Polytope random_orderpoly(unsigned int dim, unsigned int m, double seed = std::numeric_limits<double>::signaling_NaN()) {
 
     typedef typename Poset::RV RV;
 
