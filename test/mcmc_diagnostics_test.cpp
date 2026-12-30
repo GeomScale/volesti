@@ -214,7 +214,36 @@ TEST_CASE("univariate_psrf") {
 }
 
 TEST_CASE("interval_psrf") {
-    call_test_interval_psrf<double>();
+    SUBCASE("Billiard walk on a cube") {
+        call_test_interval_psrf<double>();
+    }
+
+    SUBCASE("Reflecting a coordinate preserves its interval width") {
+        Eigen::MatrixXd samples(2, 80);
+        for (int i = 0; i < 40; ++i) {
+            samples(0, i) = 2 * i;
+            samples(0, 40 + i) = 2 * i + 1;
+        }
+        // At the default alpha, each half should discard one value from each tail.
+        samples(0, 79) = 1000;
+        samples.row(1) = -samples.row(0);
+
+        const auto score = interval_psrf<Eigen::VectorXd, double>(samples);
+        CHECK(score(0) == doctest::Approx(score(1)));
+        // The full interval is [2, 77] and the halves are [2, 76] and [3, 77].
+        CHECK(score(0) == doctest::Approx(75.0 / 74.0));
+    }
+
+    SUBCASE("Tail counts depend on the length of each sequence") {
+        auto score = [](int n, double alpha) {
+            Eigen::MatrixXd samples(1, n);
+            samples.row(0).setLinSpaced(0, n - 1);
+            return interval_psrf<Eigen::VectorXd>(samples, alpha)(0);
+        };
+        CHECK(score(9, 0.5) == doctest::Approx(8.0 / 3.0));  // Unequal halves
+        CHECK(score(10, 0.3) == doctest::Approx(7.0 / 4.0)); // Fractional tail count
+        CHECK(score(8, 0.05) == doctest::Approx(7.0 / 3.0)); // No trimming
+    }
 }
 
 TEST_CASE("ess") {
