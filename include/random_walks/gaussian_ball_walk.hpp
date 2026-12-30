@@ -8,12 +8,18 @@
 #ifndef RANDOM_WALKS_GAUSSIAN_BALL_WALK_HPP
 #define RANDOM_WALKS_GAUSSIAN_BALL_WALK_HPP
 
+#include <cmath>
+#include <stdexcept>
+
 #include "misc/interrupt.hpp"
 
 #include "sampling/sphere.hpp"
 #include "random_walks/gaussian_helpers.hpp"
 
-// Ball walk with spherical Gaussian target distribution
+// Ball walk with spherical Gaussian target distribution.
+// The walk assumes a polytope of positive dimension with a computed, strictly
+// positive inner ball radius, a positive finite scale parameter, and a strictly
+// positive finite step size.
 
 struct GaussianBallWalk
 {
@@ -50,13 +56,22 @@ struct Walk
     template <typename GenericPolytope>
     static inline NT compute_delta(GenericPolytope& P, NT const& a)
     {
+        if (P.dimension() == 0)
+            throw std::invalid_argument("GaussianBallWalk requires a polytope of positive dimension");
+        NT radius = (P.InnerBall()).second;
+        if (!(radius > NT(0)) || !std::isfinite(radius))
+            throw std::invalid_argument("GaussianBallWalk requires a strictly positive inner ball radius");
+        if (!(a > NT(0)) || !std::isfinite(a))
+            throw std::invalid_argument("GaussianBallWalk requires a positive finite scale parameter");
         //return ((P.InnerBall()).second * NT(4)) / NT(P.dimension());
-        return (NT(4) * (P.InnerBall()).second) / std::sqrt(std::max(NT(1), a) * NT(P.dimension()));
+        return (NT(4) * radius) / std::sqrt(std::max(NT(1), a) * NT(P.dimension()));
     }
 
     Walk (Polytope& P, Point const& p, NT const& a,
           RandomNumberGenerator &rng)
     {
+        if (!(a > NT(0)) || !std::isfinite(a))
+            throw std::invalid_argument("GaussianBallWalk requires a positive finite scale parameter");
         _delta = compute_delta(P, a);
     }
 
@@ -66,8 +81,18 @@ struct Walk
           RandomNumberGenerator &rng,
           parameters const& params)
     {
-        _delta = params.set_delta ? params.m_L
-                                  : compute_delta(P, a);
+        if (!(a > NT(0)) || !std::isfinite(a))
+            throw std::invalid_argument("GaussianBallWalk requires a positive finite scale parameter");
+        if (params.set_delta)
+        {
+            if (!(params.m_L > 0) || !std::isfinite(params.m_L))
+                throw std::invalid_argument("GaussianBallWalk step size must be positive and finite");
+            _delta = NT(params.m_L);
+        }
+        else
+        {
+            _delta = compute_delta(P, a);
+        }
     }
 
     template<typename BallPolytope>
@@ -99,6 +124,8 @@ struct Walk
 
     inline void update_delta(NT delta)
     {
+        if (!(delta > NT(0)) || !std::isfinite(delta))
+            throw std::invalid_argument("GaussianBallWalk step size must be positive and finite");
         _delta = delta;
     }
 
