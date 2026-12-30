@@ -597,3 +597,33 @@ TEST_CASE("ellipsoid_walks_seed") {
 TEST_CASE("sparse") {
     call_test_sparse<double>();
 }
+
+TEST_CASE("ball_walk_starting_point") {
+    typedef Cartesian<double> Kernel;
+    typedef Kernel::Point Point;
+    typedef HPolytope<Point> Hpolytope;
+    typedef BoostRandomNumberGenerator<boost::mt19937, double, 3> RNGType;
+    typedef Hpolytope::MT MT;
+    typedef Hpolytope::VT VT;
+
+    const unsigned int d = 3;
+    MT A(2 * d, d);
+    VT b = VT::Ones(2 * d);
+    A.topRows(d) = MT::Identity(d, d);
+    A.bottomRows(d) = -MT::Identity(d, d);
+    Hpolytope P(d, A, b);
+    RNGType rng(d);
+    Point start(d);
+    start.set_coord(0, 0.25);
+
+    std::list<Point> points;
+    uniform_sampling<BallWalk>(points, P, rng, 5, 20, start, 0);
+    REQUIRE(points.size() == 20);
+    bool moved = false;
+    for (const Point& pt : points) {
+        CHECK(P.is_in(pt) == -1);
+        if ((pt.getCoefficients() - start.getCoefficients()).squaredNorm() > 1e-12)
+            moved = true;
+    }
+    CHECK(moved);
+}
