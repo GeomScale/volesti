@@ -241,6 +241,14 @@ set_tests_properties(test_truncated_gaussian test_gaussian_far_hit_and_run
 add_executable (shake_and_bake_test shake_and_bake_test.cpp $<TARGET_OBJECTS:test_main>)
 add_test(NAME test_shake_and_bake COMMAND shake_and_bake_test -tc=shake_and_bake)
 
+add_executable (ball_walk_test ball_walk_test.cpp $<TARGET_OBJECTS:test_main>)
+add_test(NAME test_ball_walk_validation
+          COMMAND ball_walk_test -tc=ball_walk_validation)
+add_test(NAME test_ball_walk_inner_ball_required
+          COMMAND ball_walk_test -tc=ball_walk_inner_ball_required)
+add_test(NAME test_ball_walk_low_dimensions
+          COMMAND ball_walk_test -tc=ball_walk_low_dimensions)
+
 add_executable (mmcs_test mmcs_test.cpp $<TARGET_OBJECTS:test_main>)
 add_test(NAME test_mmcs COMMAND mmcs_test -tc=mmcs)
 
@@ -540,6 +548,7 @@ TARGET_LINK_LIBRARIES(sampling_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(gaussian_far_from_mode_test highs::highs coverage_config)
 TARGET_LINK_LIBRARIES(billiard_shake_and_bake_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(shake_and_bake_test highs::highs ${MKL_LINK} coverage_config)
+TARGET_LINK_LIBRARIES(ball_walk_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(mmcs_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(benchmarks_sob highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(benchmarks_cg highs::highs ${MKL_LINK} coverage_config)
