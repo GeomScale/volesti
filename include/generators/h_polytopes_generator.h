@@ -24,7 +24,7 @@
 /// @tparam Polytope Type of returned polytope
 /// @tparam RNGType RNGType Type
 template <class Polytope, class RNGType>
-Polytope random_hpoly(unsigned int dim, unsigned int m, int seed = std::numeric_limits<int>::signaling_NaN()) {
+Polytope random_hpoly(unsigned int dim, unsigned int m, double seed = std::numeric_limits<double>::signaling_NaN()) {
 
     typedef typename Polytope::VT    VT;
     typedef typename Polytope::NT    NT;
@@ -103,20 +103,18 @@ MT get_skinny_transformation(const int d, NT const eig_ratio, int const seed)
 /// @tparam RNGType RNGType Type
 template <class Polytope, typename NT, class RNGType>
 Polytope skinny_random_hpoly(unsigned int dim, unsigned int m, const bool pre_rounding = false,
-                             const NT eig_ratio = NT(1000.0), int seed = std::numeric_limits<int>::signaling_NaN()) {
+                             const NT eig_ratio = NT(1000.0), double seed = std::numeric_limits<double>::signaling_NaN()) {
 
     typedef typename Eigen::Matrix<NT, Eigen::Dynamic, Eigen::Dynamic>    MT;
     typedef typename Polytope::VT    VT;
     typedef typename Polytope::PointType Point;
 
     int rng_seed = std::chrono::system_clock::now().time_since_epoch().count();
-    RNGType rng(rng_seed);
     if (!isnan(seed)) {
-        int rng_seed = seed;
-        rng.seed(rng_seed);
+        rng_seed = seed;
     }
 
-    Polytope P = random_hpoly<Polytope, RNGType>(dim, m, seed);
+    Polytope P = random_hpoly<Polytope, RNGType>(dim, m, rng_seed);
 
     // rounding the polytope before applying the skinny transformation
     if (pre_rounding) {
@@ -125,7 +123,7 @@ Polytope skinny_random_hpoly(unsigned int dim, unsigned int m, const bool pre_ro
         inscribed_ellipsoid_rounding<MT, VT, NT>(P, x0, 1);
     }
 
-    MT cov = get_skinny_transformation<MT, VT, RNGType, NT>(dim, eig_ratio, seed);
+    MT cov = get_skinny_transformation<MT, VT, RNGType, NT>(dim, eig_ratio, rng_seed);
     Eigen::LLT<MT> lltOfA(cov);
     MT L = lltOfA.matrixL();
     P.linear_transformIt(L.inverse());
