@@ -22,6 +22,8 @@
 #ifndef SAMPLE_ONLY_H
 #define SAMPLE_ONLY_H
 
+#include "volume/sampling_policies.hpp"
+
 template <typename WalkTypePolicy,
           typename PointList,
           typename Polytope,
@@ -45,14 +47,14 @@ void uniform_sampling(PointList &randPoints,
 
     //RandomNumberGenerator rng(P.dimension());
     PushBackWalkPolicy push_back_policy;
+    DoNotPushWalkPolicy burn_in_policy;
 
     Point p = starting_point;
 
     typedef RandomPointGenerator <walk> RandomPointGenerator;
     if (nburns > 0) {
         RandomPointGenerator::apply(P, p, nburns, walk_len, randPoints,
-                                    push_back_policy, rng);
-        randPoints.clear();
+                                    burn_in_policy, rng);
     }
     RandomPointGenerator::apply(P, p, rnum, walk_len, randPoints,
                                 push_back_policy, rng);
@@ -84,13 +86,13 @@ void uniform_sampling(PointList &randPoints,
 
     //RandomNumberGenerator rng(P.dimension());
     PushBackWalkPolicy push_back_policy;
+    DoNotPushWalkPolicy burn_in_policy;
     typedef RandomPointGenerator<walk> RandomPointGenerator;
 
     Point p = starting_point;
     if (nburns > 0) {
         RandomPointGenerator::apply(P, p, nburns, walk_len, randPoints,
-                                    push_back_policy, rng, WalkType.param);
-        randPoints.clear();
+                                    burn_in_policy, rng, WalkType.param);
     }
     RandomPointGenerator::apply(P, p, rnum, walk_len, randPoints,
                                 push_back_policy, rng, WalkType.param);
@@ -121,14 +123,14 @@ void uniform_sampling_boundary(PointList &randPoints,
 
     //RandomNumberGenerator rng(P.dimension());
     PushBackWalkPolicy push_back_policy;
+    DoNotPushWalkPolicy burn_in_policy;
 
     Point p = starting_point;
 
     typedef BoundaryRandomPointGenerator <walk> BoundaryRandomPointGenerator;
     if (nburns > 0) {
         BoundaryRandomPointGenerator::apply(P, p, nburns, walk_len,
-                                            randPoints, push_back_policy, rng);
-        randPoints.clear();
+                                            randPoints, burn_in_policy, rng);
     }
     unsigned int n = rnum / 2;
     BoundaryRandomPointGenerator::apply(P, p, rnum / 2, walk_len,
@@ -164,14 +166,14 @@ void gaussian_sampling(PointList &randPoints,
 
     //RandomNumberGenerator rng(P.dimension());
     PushBackWalkPolicy push_back_policy;
+    DoNotPushWalkPolicy burn_in_policy;
 
     Point p = starting_point;
 
     typedef GaussianRandomPointGenerator <walk> RandomPointGenerator;
     if (nburns > 0) {
         RandomPointGenerator::apply(P, p, a, nburns, walk_len, randPoints,
-                                    push_back_policy, rng);
-        randPoints.clear();
+                                    burn_in_policy, rng);
     }
     RandomPointGenerator::apply(P, p, a, rnum, walk_len, randPoints,
                                 push_back_policy, rng);
@@ -207,14 +209,14 @@ void gaussian_sampling(PointList &randPoints,
 
     //RandomNumberGenerator rng(P.dimension());
     PushBackWalkPolicy push_back_policy;
+    DoNotPushWalkPolicy burn_in_policy;
 
     Point p = starting_point;
 
     typedef GaussianRandomPointGenerator <walk> RandomPointGenerator;
     if (nburns > 0) {
         RandomPointGenerator::apply(P, p, a, nburns, walk_len, randPoints,
-                                    push_back_policy, rng, WalkType.param);
-        randPoints.clear();
+                                    burn_in_policy, rng, WalkType.param);
     }
     RandomPointGenerator::apply(P, p, a, rnum, walk_len, randPoints,
                                 push_back_policy, rng, WalkType.param);
@@ -244,10 +246,11 @@ void shakeandbake_sampling(PointList &randPoints,
 
     PushBackWalkPolicy push_policy;
 
+    DoNotPushWalkPolicy burn_in_policy;
+
     if (nburns > 0) 
     {
-        ShakeAndBakeRandomPointGenerator<walk>::apply(P,starting_point,nburns,walk_len,randPoints,push_policy,rng,facet_idx);     
-        randPoints.clear();    
+        ShakeAndBakeRandomPointGenerator<walk>::apply(P,starting_point,nburns,walk_len,randPoints,burn_in_policy,rng,facet_idx);     
     }
 
     ShakeAndBakeRandomPointGenerator<walk>::apply(P,starting_point,rnum,walk_len,randPoints,push_policy,rng,facet_idx);
@@ -301,6 +304,8 @@ void logconcave_sampling(PointList &randPoints,
 
     PushBackWalkPolicy push_back_policy;
 
+    DoNotPushWalkPolicy burn_in_policy;
+
     Point p = starting_point;
 
     walk logconcave_walk(&P, p, F, f, params);
@@ -309,10 +314,9 @@ void logconcave_sampling(PointList &randPoints,
     
     if (nburns > 0) {
         RandomPointGenerator::apply(nburns, walk_len, randPoints,
-                                push_back_policy, rng, logconcave_walk);
+                                burn_in_policy, rng, logconcave_walk);
     }
     logconcave_walk.disable_adaptive();
-    randPoints.clear();
 
     RandomPointGenerator::apply(rnum, walk_len, randPoints,
                                 push_back_policy, rng, logconcave_walk);
@@ -343,10 +347,11 @@ void billiard_shakeandbake_sampling(PointList &randPoints,
 
     PushBackWalkPolicy push_policy;
 
+    DoNotPushWalkPolicy burn_in_policy;
+
     if (nburns > 0) 
     {
-        BilliardShakeAndBakeRandomPointGenerator<walk>::apply(P,starting_point,nburns,walk_len,nr,randPoints,push_policy,rng,facet_idx);     
-        randPoints.clear();    
+        BilliardShakeAndBakeRandomPointGenerator<walk>::apply(P,starting_point,nburns,walk_len,nr,randPoints,burn_in_policy,rng,facet_idx);     
     }
 
     BilliardShakeAndBakeRandomPointGenerator<walk>::apply(P,starting_point,rnum,walk_len,nr,randPoints,push_policy,rng,facet_idx);
@@ -415,14 +420,15 @@ void crhmc_sampling(PointList &randPoints,
 
   PushBackWalkPolicy push_back_policy;
 
+  DoNotPushWalkPolicy burn_in_policy;
+
   walk crhmc_walk = walk(problem, p, input.df, input.f, params);
 
   typedef CrhmcRandomPointGenerator<walk> RandomPointGenerator;
 
   RandomPointGenerator::apply(problem, p, nburns, walk_len, randPoints,
-                              push_back_policy, rng, F, f, params, crhmc_walk);
+                              burn_in_policy, rng, F, f, params, crhmc_walk);
   //crhmc_walk.disable_adaptive();
-  randPoints.clear();
   RandomPointGenerator::apply(problem, p, rnum, walk_len, randPoints,
                               push_back_policy, rng, F, f, params, crhmc_walk, simdLen, raw_output);
 }
@@ -531,13 +537,14 @@ void exponential_sampling(PointList &randPoints,
 
     PushBackWalkPolicy push_back_policy;
 
+    DoNotPushWalkPolicy burn_in_policy;
+
     Point p = starting_point;
 
     typedef ExponentialRandomPointGenerator <walk> RandomPointGenerator;
     if (nburns > 0) {
         RandomPointGenerator::apply(P, p, c, a, nburns, walk_len, randPoints,
-                                    push_back_policy, rng);
-        randPoints.clear();
+                                    burn_in_policy, rng);
     }
     RandomPointGenerator::apply(P, p, c, a, rnum, walk_len, randPoints,
                                 push_back_policy, rng);
@@ -572,13 +579,14 @@ void exponential_sampling(PointList &randPoints,
 
     PushBackWalkPolicy push_back_policy;
 
+    DoNotPushWalkPolicy burn_in_policy;
+
     Point p = starting_point;
 
     typedef ExponentialRandomPointGenerator <walk> RandomPointGenerator;
     if (nburns > 0) {
         RandomPointGenerator::apply(P, p, c, a, nburns, walk_len, randPoints,
-                                    push_back_policy, rng, WalkType.param);
-        randPoints.clear();
+                                    burn_in_policy, rng, WalkType.param);
     }
     RandomPointGenerator::apply(P, p, c, a, rnum, walk_len, randPoints,
                                 push_back_policy, rng, WalkType.param);
@@ -614,13 +622,14 @@ void exponential_sampling(PointList &randPoints,
 
     PushBackWalkPolicy push_back_policy;
 
+    DoNotPushWalkPolicy burn_in_policy;
+
     Point p = starting_point;
 
     typedef ExponentialRandomPointGenerator <walk> RandomPointGenerator;
     if (nburns > 0) {
         RandomPointGenerator::apply(P, p, c, a, eta, nburns, walk_len, randPoints,
-                                    push_back_policy, rng);
-        randPoints.clear();
+                                    burn_in_policy, rng);
     }
     RandomPointGenerator::apply(P, p, c, a, eta, rnum, walk_len, randPoints,
                                 push_back_policy, rng);
@@ -656,13 +665,14 @@ void exponential_sampling(PointList &randPoints,
 
     PushBackWalkPolicy push_back_policy;
 
+    DoNotPushWalkPolicy burn_in_policy;
+
     Point p = starting_point;
 
     typedef ExponentialRandomPointGenerator <walk> RandomPointGenerator;
     if (nburns > 0) {
         RandomPointGenerator::apply(P, p, c, a, eta, nburns, walk_len, randPoints,
-                                    push_back_policy, rng, WalkType.param);
-        randPoints.clear();
+                                    burn_in_policy, rng, WalkType.param);
     }
     RandomPointGenerator::apply(P, p, c, a, eta, rnum, walk_len, randPoints,
                                 push_back_policy, rng, WalkType.param);

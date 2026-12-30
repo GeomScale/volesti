@@ -215,6 +215,7 @@ add_test(NAME test_geweke COMMAND mcmc_diagnostics_test -tc=geweke)
 add_test(NAME test_raftery COMMAND mcmc_diagnostics_test -tc=raftery)
 
 add_executable (sampling_test sampling_test.cpp $<TARGET_OBJECTS:test_main>)
+add_test(NAME test_burn_in_sampling COMMAND sampling_test -tc=burn_in_sampling)
 add_test(NAME test_dikin COMMAND sampling_test -tc=dikin)
 add_test(NAME test_john COMMAND sampling_test -tc=john)
 add_test(NAME test_vaidya COMMAND sampling_test -tc=vaidya)

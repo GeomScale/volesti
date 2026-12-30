@@ -548,6 +548,54 @@ void call_test_ellipsoid_walk_seed(std::string const& name){
     CHECK(!same(a, c));
 }
 
+template <typename Point>
+struct CountingPointList {
+    std::list<Point> points;
+    unsigned int pushes = 0;
+
+    void push_back(Point const& p) {
+        points.push_back(p);
+        ++pushes;
+    }
+
+    void clear() {
+        points.clear();
+    }
+
+    std::size_t size() const {
+        return points.size();
+    }
+};
+
+TEST_CASE("burn_in_sampling") {
+    typedef Cartesian<double> Kernel;
+    typedef Kernel::Point Point;
+    typedef HPolytope<Point> Hpolytope;
+    typedef BoostRandomNumberGenerator<boost::mt19937, double, 3> RNGType;
+
+    Hpolytope P = generate_cube<Hpolytope>(3, false);
+    P.ComputeInnerBall();
+    RNGType rng(3);
+    Point start = P.InnerBall().first;
+
+    CountingPointList<Point> points;
+    uniform_sampling<CDHRWalk>(points, P, rng, 5, 20, start, 50);
+    CHECK(points.pushes == 20);
+    CHECK(points.size() == 20);
+    for (const Point& pt : points.points) {
+        CHECK(P.is_in(pt) == -1);
+    }
+
+    CountingPointList<Point> points_with_walk;
+    BallWalk walk_type(2.0);
+    uniform_sampling(points_with_walk, P, rng, walk_type, 5, 20, start, 50);
+    CHECK(points_with_walk.pushes == 20);
+    CHECK(points_with_walk.size() == 20);
+    for (const Point& pt : points_with_walk.points) {
+        CHECK(P.is_in(pt) == -1);
+    }
+}
+
 TEST_CASE("dikin") {
     call_test_dikin<double>();
 }

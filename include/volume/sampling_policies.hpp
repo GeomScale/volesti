@@ -18,6 +18,14 @@ struct PushBackWalkPolicy
     }
 };
 
+struct DoNotPushWalkPolicy
+{
+    template <typename PointList, typename Point>
+    void apply(PointList &, Point &) const
+    {
+    }
+};
+
 template <typename BallPoly>
 struct CountingWalkPolicy
 {
