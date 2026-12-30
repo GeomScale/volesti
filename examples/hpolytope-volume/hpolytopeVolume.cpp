@@ -62,6 +62,12 @@ int main(int argc, char* argv[]) {
 	std::ifstream inp;
 	std::vector<std::vector<NT> > Pin;
 	inp.open(fileName, std::ifstream::in);
+	if (!inp.is_open()) {
+		std::cerr << "Error: could not open input file " << fileName
+		          << ". Run the executable from examples/hpolytope-volume."
+		          << std::endl;
+		return 1;
+	}
 	read_pointset(inp,Pin);
 
 	HPOLYTOPE HP2(Pin);

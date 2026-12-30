@@ -8,10 +8,13 @@
 #ifndef MISC_H
 #define MISC_H
 
-#include <iostream>
-#include <vector>
+#include <cctype>
+#include <cstdlib>
 #include <fstream>
+#include <iostream>
 #include <sstream>
+#include <string>
+#include <vector>
 #include "poset.h"
 
 //function to print rounding to double coordinates
@@ -147,31 +150,32 @@ void read_pointset(std::istream &is,
 
     std::string point;
 
-    while(!std::getline(is, point, '\n').eof()) {
+    while (std::getline(is, point, '\n')) {
+        if (point.empty())
+            continue;
         //std::cout<<point<<std::endl;
-        if(!std::isdigit(point[0]) && point[0]!='-' && point[0]!=' ' && point[0]!='.')
+        if(!std::isdigit(static_cast<unsigned char>(point[0])) && point[0]!='-' && point[0]!=' ' && point[0]!='.')
             continue;
         //std::cout<<std::endl;
         //std::size_t found = point.find_first_of(" ");
-        std::size_t found =0;
-        std::size_t found2=0;
-
         //ignore empty spaces on start of line
-        found = point.find_first_not_of(" \t",found);
+        std::size_t found = point.find_first_not_of(" \t", 0);
+        if (found == std::string::npos)
+            continue;
 
         std::vector<NT> input;
-        while (found2!=std::string::npos || point[found]=='-')
+        while (found != std::string::npos)
         {
             //std::cout<<"*"<<(point[found]!='-')<<"*"<<std::endl;
-            if(!std::isdigit(point[found]) && point[found]!='-')
+            if(!std::isdigit(static_cast<unsigned char>(point[found])) && point[found]!='-')
                 break;
-            found2 = point.find_first_not_of("0123456789-.",found);
+            std::size_t found2 = point.find_first_not_of("0123456789-.",found);
 
             //std::cout<<point.substr(found,found2-found)<<" ";
             NT num = atof(point.substr(found,found2-found).c_str());
             found=point.find_first_not_of(" \t",found2);
             //std::cout<<"found"<<point[found]<<std::endl;
-            if(point[found]=='/'){
+            if(found != std::string::npos && point[found]=='/'){
                 found = found + 1;
                 found2=point.find_first_not_of("0123456789-./",found);
                 //std::cout<<"lala="<<point.substr(found,found2-found)<<std::endl;

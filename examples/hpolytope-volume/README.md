@@ -14,9 +14,10 @@ make -j$(nproc)
 
 ## Running
 
-After a successful build, run the executable with:
+The executable reads `data/cube10.ine` relative to the current directory, so
+run it from the source directory of this example:
 ```bash
- ./hpolytopeVolume
+./build/hpolytopeVolume
 ```
 The program computes the volume of a 4-dimensional H-polytope using
 different randomized algorithms. Due to the randomized nature of the

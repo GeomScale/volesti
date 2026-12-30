@@ -241,6 +241,11 @@ set_tests_properties(test_truncated_gaussian test_gaussian_far_hit_and_run
 add_executable (shake_and_bake_test shake_and_bake_test.cpp $<TARGET_OBJECTS:test_main>)
 add_test(NAME test_shake_and_bake COMMAND shake_and_bake_test -tc=shake_and_bake)
 
+add_executable (read_pointset_test read_pointset_test.cpp $<TARGET_OBJECTS:test_main>)
+add_test(NAME test_read_pointset_parsing COMMAND read_pointset_test -tc=read_pointset_parsing)
+add_test(NAME test_read_pointset_blank_lines COMMAND read_pointset_test -tc=read_pointset_blank_lines)
+add_test(NAME test_read_pointset_failed_stream COMMAND read_pointset_test -tc=read_pointset_failed_stream)
+
 add_executable (mmcs_test mmcs_test.cpp $<TARGET_OBJECTS:test_main>)
 add_test(NAME test_mmcs COMMAND mmcs_test -tc=mmcs)
 
@@ -540,6 +545,7 @@ TARGET_LINK_LIBRARIES(sampling_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(gaussian_far_from_mode_test highs::highs coverage_config)
 TARGET_LINK_LIBRARIES(billiard_shake_and_bake_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(shake_and_bake_test highs::highs ${MKL_LINK} coverage_config)
+TARGET_LINK_LIBRARIES(read_pointset_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(mmcs_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(benchmarks_sob highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(benchmarks_cg highs::highs ${MKL_LINK} coverage_config)
