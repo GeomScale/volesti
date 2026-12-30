@@ -390,6 +390,12 @@ add_test(NAME round_sparse_test
 
 
 
+add_executable (hmc_containment_test hmc_containment_test.cpp $<TARGET_OBJECTS:test_main>)
+add_test(NAME test_hmc_containment
+        COMMAND hmc_containment_test -tc=hmc_containment)
+add_test(NAME test_nuts_hmc_containment
+        COMMAND hmc_containment_test -tc=nuts_hmc_containment)
+
 add_executable (logconcave_sampling_test logconcave_sampling_test.cpp $<TARGET_OBJECTS:test_main>)
 add_test(NAME logconcave_sampling_test_hmc
         COMMAND logconcave_sampling_test -tc=hmc)
@@ -552,6 +558,7 @@ TARGET_LINK_LIBRARIES(ode_solvers_test highs::highs ${IFOPT} ${IFOPT_IPOPT} ${PT
 TARGET_LINK_LIBRARIES(boundary_oracles_test highs::highs ${IFOPT} ${IFOPT_IPOPT} ${PTHREAD} ${GMP} ${MPSOLVE} ${FFTW3} ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(root_finders_test highs::highs ${PTHREAD} ${GMP} ${MPSOLVE} ${FFTW3} ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(crhmc_polytope_preparation_test highs::highs ${PTHREAD} ${GMP} ${MPSOLVE} ${FFTW3} ${MKL_LINK} QD_LIB coverage_config)
+TARGET_LINK_LIBRARIES(hmc_containment_test highs::highs ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(logconcave_sampling_test highs::highs ${IFOPT} ${IFOPT_IPOPT} ${PTHREAD} ${GMP} ${MPSOLVE} ${FFTW3} ${MKL_LINK} coverage_config)
 TARGET_LINK_LIBRARIES(crhmc_sampling_test highs::highs ${IFOPT} ${IFOPT_IPOPT} ${PTHREAD} ${GMP} ${MPSOLVE} ${FFTW3} ${MKL_LINK} QD_LIB coverage_config)
 TARGET_LINK_LIBRARIES(order_polytope highs::highs coverage_config)
