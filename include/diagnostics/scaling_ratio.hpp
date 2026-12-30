@@ -11,6 +11,11 @@
 #ifndef DIAGNOSTICS_SCALING_RATIO_HPP
 #define DIAGNOSTICS_SCALING_RATIO_HPP
 
+#include <cmath>
+#include <stdexcept>
+#include <tuple>
+#include <vector>
+
 template<typename Polytope>
 std::tuple<typename Polytope::VT, typename Polytope::MT,typename Polytope::VT, typename Polytope::VT>
 scaling_ratio_boundary_test(const Polytope&  P,
@@ -26,8 +31,11 @@ scaling_ratio_boundary_test(const Polytope&  P,
     const int m = P.num_of_hyperplanes();
     const unsigned n_samp = static_cast<unsigned>(samples.cols());
 
-    VT scale(10); //we scale 10 times
-    MT coverage(m, 10);
+    if (dim < 2)
+        throw std::invalid_argument("scaling_ratio_boundary_test requires a polytope of dimension at least 2");
+
+    VT scale = VT::Zero(10); //we scale 10 times
+    MT coverage = MT::Zero(m, 10);
     std::vector<int> facet_id(n_samp, -1);
     const auto A_full = P.get_mat();
     const auto b_full = P.get_vec();
@@ -53,6 +61,8 @@ scaling_ratio_boundary_test(const Polytope&  P,
             if (facet_id[i] == f)
                 S.push_back(static_cast<int>(i));
         }
+
+        if (S.empty()) continue;
 
         const double ratio = static_cast<double>(S.size()) / n_samp;
         if (ratio < min_ratio)  continue;
