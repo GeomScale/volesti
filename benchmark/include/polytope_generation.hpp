@@ -17,6 +17,7 @@
 #include "preprocess/constrained_polytope/bigg_parser.hpp"
 #include "preprocess/constrained_polytope/transformation.hpp"
 #include "preprocess/constrained_polytope/lp_parser.hpp" 
+#include "preprocess/constrained_polytope/highs_polytope.hpp"
 
 using PolytopeGeneratorFn = std::function<HPOLYTOPE(unsigned int, const BenchmarkConfig&)>;
 
@@ -72,6 +73,37 @@ inline HPOLYTOPE create_polytope(const std::string& choice, unsigned int dim, co
     }
 }
 
+// Same as parse_from_lp_model, but replaces infinite variable bounds with a cap
+template <typename Point>
+ConstrainedPolytope<Point> parse_from_lp_model_capped(std::string const& model_path, double cap)
+{
+    Highs highs;
+    highs.setOptionValue("output_flag", false);
+
+    if (highs.readModel(model_path) == HighsStatus::kError)
+        throw std::runtime_error("Cannot read the model " + model_path);
+
+    for (HighsVarType t : highs.getLp().integrality_)
+        if (t != HighsVarType::kContinuous)
+            throw std::runtime_error("The model " + model_path + " is not an LP");
+
+    // Copies, because changeColBounds modifies the model
+    std::vector<double> lo = highs.getLp().col_lower_;
+    std::vector<double> hi = highs.getLp().col_upper_;
+    int capped_lb = 0, capped_ub = 0;
+
+    for (size_t j = 0; j < lo.size(); ++j) {
+        if (!std::isfinite(hi[j])) { hi[j] =  cap; ++capped_ub; }
+        if (!std::isfinite(lo[j])) { lo[j] = -cap; ++capped_lb; }
+        highs.changeColBounds(static_cast<HighsInt>(j), lo[j], hi[j]);
+    }
+
+    std::cout << "  capped ub: " << capped_ub << ", capped lb: " << capped_lb
+              << " of " << lo.size() << " vars (cap = " << cap << ")\n";
+
+    return extract_polytope<Point>(highs);
+}
+
 // JSON model. When we use a json model from Bigg, simplify is enforced. 
 struct JsonModel {
     HPOLYTOPE polytope;
@@ -95,9 +127,15 @@ inline JsonModel create_constrained_polytope(const BenchmarkConfig& cfg, Timer& 
             "\n-> Hint: Use a path relative to the directory you run the executable from, or an absolute path.\n");
     }
 
-    ConstrainedPolytope<Point> P = is_lp
-        ? parse_from_lp_model<Point>(path)
-        : parse_from_json<Point>(path);
+    if (is_lp && cfg.cap_lp_model && !(std::isfinite(cfg.cap_value) && cfg.cap_value > 0)) {
+        throw std::runtime_error(
+            "\n[CRITICAL ERROR] \"cap_value\" must be a positive finite number!\n");
+    }
+
+    ConstrainedPolytope<Point> P =
+        !is_lp             ? parse_from_json<Point>(path)
+        : cfg.cap_lp_model ? parse_from_lp_model_capped<Point>(path, cfg.cap_value)
+                           : parse_from_lp_model<Point>(path);
 
     SimplifierConfig simp_config;
     std::cout << "RUNNING SIMPLIFICATION...\n";
@@ -117,7 +155,7 @@ inline JsonModel create_constrained_polytope(const BenchmarkConfig& cfg, Timer& 
     HPOLYTOPE HP = std::get<0>(tr);
  
     if (HP.dimension() == 0) {
-        throw std::runtime_error("\n[CRITICAL ERROR] The simplified JSON model has dimension 0.\n");
+        throw std::runtime_error("\n[CRITICAL ERROR] The simplified model has dimension 0.\n");
     }
  
     if (cfg.show_console_logs) {

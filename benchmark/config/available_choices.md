@@ -36,6 +36,21 @@ If you selected Json as your polytope choice, the code will load and use the mod
 The expected inputs are biological models like those found at BIGG repository.
 If a json model is chosen, simplify and rounding are forced to be on, since these models require this preprocess for the sampling algorithms to work.
 
+## LP model
+
+If you selected LP model as your polytope choice, the code will load and use the model you specify here.
+The expected inputs are netlib models like those found at netlib.org/lp/data/index.html.
+If an lp model is chosen, simplify and rounding are forced to be on, since these models require this preprocess for the sampling algorithms to work.
+
+## Cap Lp model
+
+Most of the lp models mentioned earlier have infinite upper bounds that troubles the algorithms.
+To address that, you can set this option to true. The code will check for infinite upper bounds and cap them so some fixed value.
+
+## Cap value
+
+The value that will be used to cap the infinite bounds of the LP models.
+
 ## Dynamic batch size
 
 If you have this choice to true, the code will run a dynamic batch size in order to hit target ESS.
@@ -100,4 +115,3 @@ For each walk, you can change these parameters:
 - samples: How many samples the code will take if dynamic batch size is also false. If dynamic batch size is on, target ESS will be used instead to determine when the execution stops.
 - walk_len: It is a thinning parameter. The code will save the sample only after walk_len samples are sampled.
 walk_len = walk_base + dim * walk_multiplier"
-

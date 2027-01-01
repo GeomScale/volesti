@@ -42,6 +42,8 @@ struct BenchmarkConfig {
     std::string custom_b_file;
     std::string json_model;
     std::string lp_model;
+    bool cap_lp_model = false;
+    double cap_value = 1e6;
     bool use_dynamic_batch = true;
     bool write_to_file = false;
     bool simplify = false;
